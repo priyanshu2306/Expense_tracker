@@ -27,7 +27,8 @@ data class Category(
 data class Account(
     @PrimaryKey(autoGenerate = true) val id: Int = 0,
     val name: String,
-    val totalAmount: Double = 0.0
+    val totalAmount: Double = 0.0,
+    val icon: String = "account_balance_wallet"  // Wallet icon identifier
 )
 
 @Entity(
@@ -67,6 +68,18 @@ interface ExpenseDao {
     @Query("UPDATE accounts SET totalAmount = totalAmount + :amount WHERE id = :accId")
     suspend fun updateAccountTotal(accId: Int, amount: Double)
 
+    // Get total balance across all wallets
+    @Query("SELECT COALESCE(SUM(totalAmount), 0.0) FROM accounts")
+    fun getTotalBalance(): Flow<Double>
+
+    // Get total income across all wallets
+    @Query("SELECT COALESCE(SUM(amount), 0.0) FROM entries WHERE isIncome = 1")
+    fun getTotalIncome(): Flow<Double>
+
+    // Get total expenses across all wallets
+    @Query("SELECT COALESCE(SUM(amount), 0.0) FROM entries WHERE isIncome = 0")
+    fun getTotalExpenses(): Flow<Double>
+
     // Entry operations
     @Query("SELECT * FROM entries WHERE accountId = :accId ORDER BY date DESC")
     fun getEntriesForAccount(accId: Int): Flow<List<ExpenseEntry>>
@@ -82,6 +95,17 @@ interface ExpenseDao {
 
     @Insert
     suspend fun insertEntry(entry: ExpenseEntry)
+
+    // Update an existing entry
+    @Query("""
+        UPDATE entries 
+        SET amount = :amount, description = :description, categoryId = :categoryId, isIncome = :isIncome 
+        WHERE id = :entryId
+    """)
+    suspend fun updateEntry(entryId: Int, amount: Double, description: String, categoryId: Int?, isIncome: Boolean)
+
+    @Query("SELECT * FROM entries WHERE id = :id")
+    suspend fun getEntryById(id: Int): ExpenseEntry?
 
     @Query("DELETE FROM entries WHERE id = :id")
     suspend fun deleteEntryById(id: Int)
@@ -106,7 +130,7 @@ interface ExpenseDao {
 // --- 3. The Database Setup ---
 @Database(
     entities = [Account::class, ExpenseEntry::class, Category::class],
-    version = 2,
+    version = 3,
     exportSchema = false
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -132,16 +156,30 @@ abstract class AppDatabase : RoomDatabase() {
     }
 }
 
-// --- 4. Default Categories ---
+// --- 4. Default Categories (with modern colors) ---
 object DefaultCategories {
     val list = listOf(
-        Category(name = "Food", icon = "fastfood", colorHex = "#FF5722"),
-        Category(name = "Travel", icon = "flight", colorHex = "#2196F3"),
-        Category(name = "Shopping", icon = "shopping_bag", colorHex = "#9C27B0"),
-        Category(name = "Bills", icon = "receipt_long", colorHex = "#607D8B"),
-        Category(name = "Entertainment", icon = "movie", colorHex = "#E91E63"),
-        Category(name = "Health", icon = "medical_services", colorHex = "#4CAF50"),
-        Category(name = "Transport", icon = "directions_car", colorHex = "#FF9800"),
-        Category(name = "Other", icon = "more_horiz", colorHex = "#795548")
+        Category(name = "Food", icon = "fastfood", colorHex = "#FF6B6B"),
+        Category(name = "Travel", icon = "flight", colorHex = "#3B82F6"),
+        Category(name = "Shopping", icon = "shopping_bag", colorHex = "#A855F7"),
+        Category(name = "Bills", icon = "receipt_long", colorHex = "#64748B"),
+        Category(name = "Entertainment", icon = "movie", colorHex = "#EC4899"),
+        Category(name = "Health", icon = "medical_services", colorHex = "#10B981"),
+        Category(name = "Transport", icon = "directions_car", colorHex = "#F59E0B"),
+        Category(name = "Other", icon = "more_horiz", colorHex = "#8B5CF6")
+    )
+}
+
+// --- 5. Wallet Icons ---
+object WalletIcons {
+    val list = listOf(
+        "account_balance_wallet",
+        "savings",
+        "payments",
+        "credit_card",
+        "account_balance",
+        "attach_money",
+        "monetization_on",
+        "currency_exchange"
     )
 }

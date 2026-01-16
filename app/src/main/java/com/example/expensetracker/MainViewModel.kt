@@ -30,6 +30,11 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     // Categories
     val allCategories: Flow<List<Category>> = dao.getAllCategories()
 
+    // Cumulative totals across all wallets
+    val totalBalance: Flow<Double> = dao.getTotalBalance()
+    val totalIncome: Flow<Double> = dao.getTotalIncome()
+    val totalExpenses: Flow<Double> = dao.getTotalExpenses()
+
     // Search query state
     private val _searchQuery = MutableStateFlow("")
     val searchQuery: StateFlow<String> = _searchQuery.asStateFlow()
@@ -135,9 +140,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     // Account operations
-    fun addAccount(name: String) {
+    fun addAccount(name: String, icon: String = "account_balance_wallet") {
         viewModelScope.launch {
-            dao.insertAccount(Account(name = name))
+            dao.insertAccount(Account(name = name, icon = icon))
         }
     }
 
@@ -156,11 +161,11 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         isIncome: Boolean = false
     ) {
         viewModelScope.launch {
-            val finalAmount = if (isIncome) kotlin.math.abs(amount) else -kotlin.math.abs(amount)
+            val absoluteAmount = kotlin.math.abs(amount)
             dao.insertEntry(
                 ExpenseEntry(
                     accountId = accountId,
-                    amount = kotlin.math.abs(amount), // Store absolute value
+                    amount = absoluteAmount,
                     description = desc,
                     date = System.currentTimeMillis(),
                     categoryId = categoryId,
@@ -168,7 +173,38 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 )
             )
             // Update account total: add for income, subtract for expense
-            dao.updateAccountTotal(accountId, if (isIncome) kotlin.math.abs(amount) else -kotlin.math.abs(amount))
+            val amountChange = if (isIncome) absoluteAmount else -absoluteAmount
+            dao.updateAccountTotal(accountId, amountChange)
+        }
+    }
+
+    // Update an existing entry
+    fun updateEntry(
+        entry: ExpenseEntry,
+        newAmount: Double,
+        newDescription: String,
+        newCategoryId: Int?,
+        newIsIncome: Boolean
+    ) {
+        viewModelScope.launch {
+            val absoluteNewAmount = kotlin.math.abs(newAmount)
+            
+            // Calculate the difference to update wallet total
+            val oldEffect = if (entry.isIncome) entry.amount else -entry.amount
+            val newEffect = if (newIsIncome) absoluteNewAmount else -absoluteNewAmount
+            val difference = newEffect - oldEffect
+            
+            // Update the entry
+            dao.updateEntry(
+                entryId = entry.id,
+                amount = absoluteNewAmount,
+                description = newDescription,
+                categoryId = newCategoryId,
+                isIncome = newIsIncome
+            )
+            
+            // Update the account total with the difference
+            dao.updateAccountTotal(entry.accountId, difference)
         }
     }
 

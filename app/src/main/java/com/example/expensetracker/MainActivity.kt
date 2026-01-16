@@ -82,11 +82,22 @@ val categoryIconMap = mapOf(
     "electricity" to Icons.Default.ElectricBolt,
     "wifi" to Icons.Default.Wifi,
     "phone" to Icons.Default.Phone,
-    "subscriptions" to Icons.Default.Subscriptions
+    "subscriptions" to Icons.Default.Subscriptions,
+    // Wallet icons
+    "account_balance_wallet" to Icons.Default.AccountBalanceWallet,
+    "credit_card" to Icons.Default.CreditCard,
+    "account_balance" to Icons.Default.AccountBalance,
+    "attach_money" to Icons.Default.AttachMoney,
+    "monetization_on" to Icons.Default.MonetizationOn,
+    "currency_exchange" to Icons.Default.CurrencyExchange
 )
 
 fun getCategoryIcon(iconName: String): ImageVector {
     return categoryIconMap[iconName] ?: Icons.Default.MoreVert
+}
+
+fun getWalletIcon(iconName: String): ImageVector {
+    return categoryIconMap[iconName] ?: Icons.Default.AccountBalanceWallet
 }
 
 class MainActivity : ComponentActivity() {
@@ -158,8 +169,14 @@ fun ExpenseApp() {
 @Composable
 fun HomeScreen(navController: NavController, viewModel: MainViewModel) {
     val accounts by viewModel.allAccounts.collectAsState(initial = emptyList())
+    val totalBalance by viewModel.totalBalance.collectAsState(initial = 0.0)
+    val totalIncome by viewModel.totalIncome.collectAsState(initial = 0.0)
+    val totalExpenses by viewModel.totalExpenses.collectAsState(initial = 0.0)
+    
     var showDialog by remember { mutableStateOf(false) }
     var newAccountName by remember { mutableStateOf("") }
+    var selectedWalletIcon by remember { mutableStateOf("account_balance_wallet") }
+    var nameError by remember { mutableStateOf<String?>(null) }
     val colors = ExpenseTheme.colors
 
     Scaffold(
@@ -281,6 +298,18 @@ fun HomeScreen(navController: NavController, viewModel: MainViewModel) {
                     .padding(horizontal = 20.dp)
             ) {
                 item { Spacer(modifier = Modifier.height(10.dp)) }
+                
+                // Cumulative Total Card
+                item {
+                    CumulativeTotalCard(
+                        totalBalance = totalBalance,
+                        totalIncome = totalIncome,
+                        totalExpenses = totalExpenses,
+                        colors = colors
+                    )
+                    Spacer(modifier = Modifier.height(16.dp))
+                }
+                
                 itemsIndexed(accounts) { index, account ->
                     AnimatedAccountCard(
                         account = account,
@@ -295,36 +324,100 @@ fun HomeScreen(navController: NavController, viewModel: MainViewModel) {
             }
         }
 
-        // Create Account Dialog
+        // Create Account Dialog with Icon Picker and Validation
         if (showDialog) {
             AlertDialog(
-                onDismissRequest = { showDialog = false },
+                onDismissRequest = { 
+                    showDialog = false
+                    nameError = null
+                    newAccountName = ""
+                    selectedWalletIcon = "account_balance_wallet"
+                },
                 containerColor = colors.card,
                 shape = RoundedCornerShape(24.dp),
                 title = {
                     Text("Create Wallet", color = colors.textPrimary, fontWeight = FontWeight.Bold)
                 },
                 text = {
-                    OutlinedTextField(
-                        value = newAccountName,
-                        onValueChange = { newAccountName = it },
-                        label = { Text("Wallet Name") },
-                        singleLine = true,
-                        shape = RoundedCornerShape(12.dp),
-                        colors = OutlinedTextFieldDefaults.colors(
-                            focusedBorderColor = colors.accent,
-                            focusedLabelColor = colors.accent,
-                            cursorColor = colors.accent
+                    Column {
+                        OutlinedTextField(
+                            value = newAccountName,
+                            onValueChange = { 
+                                newAccountName = it
+                                nameError = null  // Clear error on input
+                            },
+                            label = { Text("Wallet Name") },
+                            singleLine = true,
+                            isError = nameError != null,
+                            supportingText = if (nameError != null) {
+                                { Text(nameError!!, color = colors.expense) }
+                            } else null,
+                            shape = RoundedCornerShape(12.dp),
+                            colors = OutlinedTextFieldDefaults.colors(
+                                focusedBorderColor = colors.accent,
+                                focusedLabelColor = colors.accent,
+                                cursorColor = colors.accent,
+                                errorBorderColor = colors.expense
+                            ),
+                            modifier = Modifier.fillMaxWidth()
                         )
-                    )
+                        
+                        Spacer(modifier = Modifier.height(16.dp))
+                        
+                        Text(
+                            "Choose Icon",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = colors.textSecondary
+                        )
+                        Spacer(modifier = Modifier.height(8.dp))
+                        
+                        // Icon Picker Grid
+                        LazyRow(
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            items(WalletIcons.list) { iconName ->
+                                val isSelected = selectedWalletIcon == iconName
+                                Box(
+                                    modifier = Modifier
+                                        .size(48.dp)
+                                        .clip(RoundedCornerShape(12.dp))
+                                        .background(
+                                            if (isSelected) colors.accent
+                                            else colors.surface
+                                        )
+                                        .clickable { selectedWalletIcon = iconName },
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Icon(
+                                        getWalletIcon(iconName),
+                                        contentDescription = iconName,
+                                        tint = if (isSelected) Color.White else colors.textSecondary,
+                                        modifier = Modifier.size(24.dp)
+                                    )
+                                }
+                            }
+                        }
+                    }
                 },
                 confirmButton = {
                     Button(
                         onClick = {
-                            if (newAccountName.isNotEmpty()) {
-                                viewModel.addAccount(newAccountName)
-                                showDialog = false
-                                newAccountName = ""
+                            // Validation
+                            val trimmedName = newAccountName.trim()
+                            when {
+                                trimmedName.isEmpty() -> {
+                                    nameError = "Wallet name cannot be empty"
+                                }
+                                trimmedName.length > 30 -> {
+                                    nameError = "Name too long (max 30 characters)"
+                                }
+                                else -> {
+                                    viewModel.addAccount(trimmedName, selectedWalletIcon)
+                                    showDialog = false
+                                    newAccountName = ""
+                                    selectedWalletIcon = "account_balance_wallet"
+                                    nameError = null
+                                }
                             }
                         },
                         colors = ButtonDefaults.buttonColors(containerColor = colors.accent),
@@ -332,11 +425,150 @@ fun HomeScreen(navController: NavController, viewModel: MainViewModel) {
                     ) { Text("Create") }
                 },
                 dismissButton = {
-                    TextButton(onClick = { showDialog = false }) {
+                    TextButton(onClick = { 
+                        showDialog = false
+                        nameError = null
+                        newAccountName = ""
+                        selectedWalletIcon = "account_balance_wallet"
+                    }) {
                         Text("Cancel", color = colors.textSecondary)
                     }
                 }
             )
+        }
+    }
+}
+
+// Cumulative Total Card across all wallets
+@Composable
+fun CumulativeTotalCard(
+    totalBalance: Double,
+    totalIncome: Double,
+    totalExpenses: Double,
+    colors: ExpenseTrackerColors
+) {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(24.dp),
+        colors = CardDefaults.cardColors(containerColor = colors.card),
+        elevation = CardDefaults.cardElevation(4.dp)
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(20.dp)
+        ) {
+            // Total Balance with Gradient
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(16.dp))
+                    .background(
+                        brush = Brush.horizontalGradient(
+                            colors = listOf(colors.gradient1, colors.gradient2)
+                        )
+                    )
+                    .padding(16.dp)
+            ) {
+                Column {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        Icon(
+                            Icons.Default.AccountBalance,
+                            contentDescription = null,
+                            tint = Color.White.copy(alpha = 0.8f),
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Text(
+                            "Total Balance",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = Color.White.copy(alpha = 0.8f)
+                        )
+                    }
+                    Spacer(modifier = Modifier.height(6.dp))
+                    Text(
+                        text = if (totalBalance >= 0) "₹${String.format("%,d", totalBalance.toInt())}"
+                        else "-₹${String.format("%,d", kotlin.math.abs(totalBalance.toInt()))}",
+                        style = MaterialTheme.typography.headlineLarge,
+                        fontWeight = FontWeight.Bold,
+                        color = Color.White
+                    )
+                }
+            }
+
+            Spacer(modifier = Modifier.height(16.dp))
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceEvenly
+            ) {
+                // Total Income
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(44.dp)
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(colors.incomeLight),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            Icons.Default.ArrowCircleUp,
+                            null,
+                            tint = colors.income,
+                            modifier = Modifier.size(24.dp)
+                        )
+                    }
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Text("Total Income", style = MaterialTheme.typography.labelSmall, color = colors.textTertiary)
+                    Text(
+                        "+₹${String.format("%,d", totalIncome.toInt())}",
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.Bold,
+                        color = colors.income
+                    )
+                }
+
+                Box(
+                    modifier = Modifier
+                        .width(1.dp)
+                        .height(60.dp)
+                        .background(colors.divider)
+                )
+
+                // Total Expenses
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(44.dp)
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(colors.expenseLight),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            Icons.Default.ArrowCircleDown,
+                            null,
+                            tint = colors.expense,
+                            modifier = Modifier.size(24.dp)
+                        )
+                    }
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Text("Total Expenses", style = MaterialTheme.typography.labelSmall, color = colors.textTertiary)
+                    Text(
+                        "-₹${String.format("%,d", totalExpenses.toInt())}",
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.Bold,
+                        color = colors.expense
+                    )
+                }
+            }
         }
     }
 }
@@ -394,7 +626,7 @@ fun AnimatedAccountCard(
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
-                        Icons.Default.AccountBalanceWallet,
+                        getWalletIcon(account.icon),
                         contentDescription = null,
                         tint = Color.White,
                         modifier = Modifier.size(28.dp)
@@ -466,10 +698,13 @@ fun DetailsScreen(
     val dateFilter by viewModel.dateFilter.collectAsState()
 
     var showAddSheet by remember { mutableStateOf(false) }
+    var showEditSheet by remember { mutableStateOf(false) }
+    var entryToEdit by remember { mutableStateOf<ExpenseEntry?>(null) }
     var showDeleteDialog by remember { mutableStateOf(false) }
     var isSearchVisible by remember { mutableStateOf(false) }
 
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val editSheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val scope = rememberCoroutineScope()
 
     // Clear filters when leaving the screen
@@ -624,6 +859,10 @@ fun DetailsScreen(
                     category = category,
                     index = index,
                     colors = colors,
+                    onEdit = {
+                        entryToEdit = entry
+                        showEditSheet = true
+                    },
                     onDelete = { viewModel.deleteEntry(entry) }
                 )
             }
@@ -654,6 +893,41 @@ fun DetailsScreen(
                     scope.launch {
                         sheetState.hide()
                         showAddSheet = false
+                    }
+                }
+            )
+        }
+    }
+
+    // Edit Entry Bottom Sheet
+    if (showEditSheet && entryToEdit != null) {
+        ModalBottomSheet(
+            onDismissRequest = { 
+                showEditSheet = false
+                entryToEdit = null
+            },
+            sheetState = editSheetState,
+            containerColor = colors.card,
+            shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)
+        ) {
+            AddEntrySheet(
+                categories = categories,
+                colors = colors,
+                existingEntry = entryToEdit,
+                onAdd = { _, _, _, _ -> },  // Not used in edit mode
+                onUpdate = { entry, amount, description, categoryId, isIncome ->
+                    viewModel.updateEntry(entry, amount, description, categoryId, isIncome)
+                    scope.launch {
+                        editSheetState.hide()
+                        showEditSheet = false
+                        entryToEdit = null
+                    }
+                },
+                onDismiss = {
+                    scope.launch {
+                        editSheetState.hide()
+                        showEditSheet = false
+                        entryToEdit = null
                     }
                 }
             )
@@ -1003,6 +1277,7 @@ fun AnimatedEntryItem(
     category: Category?,
     index: Int,
     colors: ExpenseTrackerColors,
+    onEdit: () -> Unit,
     onDelete: () -> Unit
 ) {
     var visible by remember { mutableStateOf(false) }
@@ -1024,7 +1299,8 @@ fun AnimatedEntryItem(
             .fillMaxWidth()
             .padding(vertical = 5.dp)
             .offset(y = offsetY)
-            .alpha(alpha),
+            .alpha(alpha)
+            .clickable { onEdit() },
         shape = RoundedCornerShape(18.dp),
         colors = CardDefaults.cardColors(containerColor = colors.card),
         elevation = CardDefaults.cardElevation(2.dp)
@@ -1120,18 +1396,23 @@ fun AnimatedEntryItem(
     }
 }
 
-// ==================== ADD ENTRY BOTTOM SHEET ====================
+// ==================== ADD/EDIT ENTRY BOTTOM SHEET ====================
 @Composable
 fun AddEntrySheet(
     categories: List<Category>,
     colors: ExpenseTrackerColors,
+    existingEntry: ExpenseEntry? = null,  // Pass entry for edit mode
     onAdd: (Double, String, Int?, Boolean) -> Unit,
+    onUpdate: ((ExpenseEntry, Double, String, Int?, Boolean) -> Unit)? = null,  // For edit mode
     onDismiss: () -> Unit
 ) {
-    var amount by remember { mutableStateOf("") }
-    var description by remember { mutableStateOf("") }
-    var selectedCategoryId by remember { mutableStateOf<Int?>(null) }
-    var isIncome by remember { mutableStateOf(false) }
+    val isEditMode = existingEntry != null
+    
+    var amount by remember { mutableStateOf(existingEntry?.amount?.toString() ?: "") }
+    var description by remember { mutableStateOf(existingEntry?.description ?: "") }
+    var selectedCategoryId by remember { mutableStateOf<Int?>(existingEntry?.categoryId) }
+    var isIncome by remember { mutableStateOf(existingEntry?.isIncome ?: false) }
+    var amountError by remember { mutableStateOf<String?>(null) }
 
     Column(
         modifier = Modifier
@@ -1146,7 +1427,7 @@ fun AddEntrySheet(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(
-                "Add Transaction",
+                if (isEditMode) "Edit Transaction" else "Add Transaction",
                 style = MaterialTheme.typography.titleLarge,
                 fontWeight = FontWeight.Bold,
                 color = colors.textPrimary
@@ -1228,29 +1509,40 @@ fun AddEntrySheet(
 
         Spacer(modifier = Modifier.height(24.dp))
 
-        // Amount Input
+        // Amount Input with validation
         OutlinedTextField(
             value = amount,
-            onValueChange = { amount = it.filter { c -> c.isDigit() || c == '.' } },
+            onValueChange = { newValue ->
+                // Only allow valid number input
+                if (newValue.isEmpty() || newValue.matches(Regex("^\\d*\\.?\\d*$"))) {
+                    amount = newValue
+                    amountError = null  // Clear error on input
+                }
+            },
             label = { Text("Amount") },
+            placeholder = { Text("0.00") },
             leadingIcon = {
                 Text(
                     "₹",
-                    color = if (isIncome) colors.income else colors.expense,
+                    style = MaterialTheme.typography.titleLarge,
                     fontWeight = FontWeight.Bold,
-                    fontSize = 20.sp
+                    color = if (isIncome) colors.income else colors.expense
                 )
             },
-            modifier = Modifier.fillMaxWidth(),
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
             singleLine = true,
+            isError = amountError != null,
+            supportingText = if (amountError != null) {
+                { Text(amountError!!, color = colors.expense) }
+            } else null,
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
             shape = RoundedCornerShape(12.dp),
+            modifier = Modifier.fillMaxWidth(),
             colors = OutlinedTextFieldDefaults.colors(
                 focusedBorderColor = if (isIncome) colors.income else colors.expense,
                 focusedLabelColor = if (isIncome) colors.income else colors.expense,
-                cursorColor = if (isIncome) colors.income else colors.expense
-            ),
-            textStyle = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold)
+                cursorColor = colors.accent,
+                errorBorderColor = colors.expense
+            )
         )
 
         Spacer(modifier = Modifier.height(16.dp))
@@ -1260,9 +1552,9 @@ fun AddEntrySheet(
             value = description,
             onValueChange = { description = it },
             label = { Text("Description (optional)") },
-            modifier = Modifier.fillMaxWidth(),
             singleLine = true,
             shape = RoundedCornerShape(12.dp),
+            modifier = Modifier.fillMaxWidth(),
             colors = OutlinedTextFieldDefaults.colors(
                 focusedBorderColor = colors.accent,
                 focusedLabelColor = colors.accent,
@@ -1323,12 +1615,25 @@ fun AddEntrySheet(
 
         Spacer(modifier = Modifier.height(24.dp))
 
-        // Add Button
+        // Add/Update Button with validation
         Button(
             onClick = {
                 val amountValue = amount.toDoubleOrNull()
-                if (amountValue != null && amountValue > 0) {
-                    onAdd(amountValue, description, selectedCategoryId, isIncome)
+                // Validation
+                when {
+                    amountValue == null || amountValue <= 0 -> {
+                        amountError = "Please enter a valid amount"
+                    }
+                    amountValue > 100000000 -> {  // 10 crore limit
+                        amountError = "Amount cannot exceed ₹10,00,00,000"
+                    }
+                    else -> {
+                        if (isEditMode && existingEntry != null && onUpdate != null) {
+                            onUpdate(existingEntry, amountValue, description, selectedCategoryId, isIncome)
+                        } else {
+                            onAdd(amountValue, description, selectedCategoryId, isIncome)
+                        }
+                    }
                 }
             },
             modifier = Modifier
@@ -1337,13 +1642,21 @@ fun AddEntrySheet(
             shape = RoundedCornerShape(16.dp),
             colors = ButtonDefaults.buttonColors(
                 containerColor = if (isIncome) colors.income else colors.expense
-            ),
-            enabled = amount.toDoubleOrNull()?.let { it > 0 } == true
+            )
         ) {
-            Icon(Icons.Default.Add, null, modifier = Modifier.size(24.dp))
+            Icon(
+                if (isEditMode) Icons.Default.Check else Icons.Default.Add, 
+                null, 
+                modifier = Modifier.size(24.dp)
+            )
             Spacer(modifier = Modifier.width(8.dp))
             Text(
-                if (isIncome) "Add Income" else "Add Expense",
+                when {
+                    isEditMode && isIncome -> "Update Income"
+                    isEditMode && !isIncome -> "Update Expense"
+                    isIncome -> "Add Income"
+                    else -> "Add Expense"
+                },
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold
             )
