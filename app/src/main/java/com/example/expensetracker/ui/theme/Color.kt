@@ -15,21 +15,21 @@ val AccentGreenLight = Color(0xFFD1FAE5)   // Light emerald
 val AccentRed = Color(0xFFF43F5E)          // Rose red - modern
 val AccentRedLight = Color(0xFFFEE2E2)     // Light rose
 
-// --- DARK MODE COLORS (Rich & Premium) ---
-val DarkBg = Color(0xFF0F172A)             // Rich navy-black
-val DarkSurface = Color(0xFF1E293B)        // Elevated surface
-val DarkCard = Color(0xFF334155)           // Card with depth
-val DarkTextPrimary = Color(0xFFF8FAFC)    // Crisp white text
-val DarkTextSecondary = Color(0xFFCBD5E1)  // Soft secondary
-val DarkTextTertiary = Color(0xFF94A3B8)   // Subtle tertiary
+// --- DARK MODE COLORS (Pure Charcoal - Premium) ---
+val DarkBg = Color(0xFF121212)             // Pure dark charcoal - OLED friendly
+val DarkSurface = Color(0xFF1C1C1C)        // Slightly elevated surface
+val DarkCard = Color(0xFF252525)           // Card with subtle lift
+val DarkTextPrimary = Color(0xFFF5F5F5)    // Crisp white text
+val DarkTextSecondary = Color(0xFFB3B3B3)  // Warm gray secondary
+val DarkTextTertiary = Color(0xFF808080)   // Medium gray tertiary
 
 // Dark Mode Accents (Vibrant for dark backgrounds)
 val DarkAccentGreen = Color(0xFF34D399)    // Bright emerald
-val DarkAccentGreenLight = Color(0xFF064E3B) // Deep emerald
-val DarkAccentRed = Color(0xFFFB7185)      // Bright rose
-val DarkAccentRedLight = Color(0xFF4C1D2E) // Deep rose
+val DarkAccentGreenLight = Color(0xFF1A3A2A) // Deep emerald on dark
+val DarkAccentRed = Color(0xFFFF6B6B)      // Coral red - visible on dark
+val DarkAccentRedLight = Color(0xFF3D2020) // Deep coral on dark
 
-// --- CATEGORY COLORS (Vibrant & Modern) ---
+// --- CATEGORY COLORS (Distinct & Vibrant) ---
 val CategoryFood = Color(0xFFFF6B6B)       // Coral red
 val CategoryTravel = Color(0xFF4ECDC4)     // Teal
 val CategoryShopping = Color(0xFFA855F7)   // Purple
@@ -39,22 +39,22 @@ val CategoryHealth = Color(0xFF10B981)     // Emerald
 val CategoryTransport = Color(0xFFF59E0B)  // Amber
 val CategoryOther = Color(0xFF8B5CF6)      // Violet
 
-// Chart Colors - Modern Palette
+// Chart Colors - Well Differentiated Palette
 val ChartColors = listOf(
-    Color(0xFF10B981),  // Emerald
-    Color(0xFF3B82F6),  // Blue
-    Color(0xFFFF6B6B),  // Coral
+    Color(0xFF10B981),  // Emerald Green
+    Color(0xFF3B82F6),  // Bright Blue
+    Color(0xFFEF4444),  // Clear Red (was coral, now more distinct)
     Color(0xFFA855F7),  // Purple
-    Color(0xFFF59E0B),  // Amber
-    Color(0xFF64748B),  // Slate
-    Color(0xFFEC4899),  // Pink
-    Color(0xFF8B5CF6)   // Violet
+    Color(0xFFEAB308),  // Yellow Gold (changed from amber for better distinction)
+    Color(0xFF06B6D4),  // Cyan (changed from slate for better visibility)
+    Color(0xFFE11D48),  // Deep Rose (distinct from coral)
+    Color(0xFF6366F1)   // Indigo (changed from violet for variety)
 )
 
 // Gradient Colors for premium feel
-val GradientPrimary = Color(0xFF6366F1)    // Indigo
-val GradientSecondary = Color(0xFF8B5CF6)  // Violet
-val GradientTertiary = Color(0xFFEC4899)   // Pink
+val GradientPrimary = Color(0xFF10B981)    // Emerald - matches accent
+val GradientSecondary = Color(0xFF059669)  // Darker emerald
+val GradientTertiary = Color(0xFF047857)   // Deep emerald
 
 // Glassmorphism support
 val GlassWhite = Color(0x1AFFFFFF)          // 10% white

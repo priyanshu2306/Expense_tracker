@@ -2,8 +2,6 @@ package com.example.expensetracker.ui.theme
 
 import android.app.Activity
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
@@ -28,8 +26,9 @@ object ThemeManager {
     val isDarkMode: Boolean?
         get() = _isDarkMode.value
     
-    fun toggleTheme() {
-        _isDarkMode.value = !(_isDarkMode.value ?: false)
+    // Toggle based on current actual theme state passed from composable
+    fun toggleTheme(currentIsDark: Boolean) {
+        _isDarkMode.value = !currentIsDark
     }
     
     fun setDarkMode(isDark: Boolean) {
@@ -98,12 +97,12 @@ val DarkExpenseColors = ExpenseTrackerColors(
     incomeLight = DarkAccentGreenLight,
     expense = DarkAccentRed,
     expenseLight = DarkAccentRedLight,
-    divider = Color(0xFF475569),
+    divider = Color(0xFF3A3A3A),        // Pure gray divider
     isDark = true,
     gradient1 = GradientPrimary,
     gradient2 = GradientSecondary,
-    cardElevated = Color(0xFF3F4F63),
-    shimmer = Color(0xFF1E293B)
+    cardElevated = Color(0xFF2F2F2F),   // Slightly elevated card
+    shimmer = Color(0xFF1C1C1C)          // Matches dark surface
 )
 
 val LocalExpenseColors = staticCompositionLocalOf { LightExpenseColors }
@@ -146,11 +145,8 @@ fun ExpenseTrackerTheme(
     val colorScheme = if (darkTheme) DarkColorScheme else LightColorScheme
     val expenseColors = if (darkTheme) DarkExpenseColors else LightExpenseColors
 
-    // Smooth color transitions for theme switching
-    val animSpec = spring<Color>(
-        dampingRatio = Spring.DampingRatioMediumBouncy,
-        stiffness = Spring.StiffnessLow
-    )
+    // Fast color transitions - only noticeable during theme toggle
+    val animSpec = tween<Color>(durationMillis = 150)
 
     val animatedColors = ExpenseTrackerColors(
         background = animateColorAsState(expenseColors.background, animSpec, label = "bg").value,

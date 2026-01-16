@@ -105,15 +105,51 @@ class MainActivity : ComponentActivity() {
 fun ExpenseApp() {
     val navController = rememberNavController()
     val viewModel: MainViewModel = viewModel()
+    val colors = ExpenseTheme.colors
 
-    NavHost(navController, startDestination = "home") {
-        composable("home") { HomeScreen(navController, viewModel) }
-        composable("details/{accountId}/{accountName}") { backStackEntry ->
-            val accountId = backStackEntry.arguments?.getString("accountId")?.toInt() ?: 0
-            val accountName = backStackEntry.arguments?.getString("accountName") ?: "Details"
-            DetailsScreen(navController, viewModel, accountId, accountName)
+    // Wrap NavHost in a Box with theme background to prevent white flash during transitions
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(colors.background)
+    ) {
+        NavHost(
+            navController = navController,
+            startDestination = "home",
+            modifier = Modifier.background(colors.background),
+            enterTransition = {
+                slideInHorizontally(
+                    initialOffsetX = { fullWidth -> fullWidth },
+                    animationSpec = tween(300)
+                ) + fadeIn(animationSpec = tween(300))
+            },
+            exitTransition = {
+                slideOutHorizontally(
+                    targetOffsetX = { fullWidth -> -fullWidth / 4 },
+                    animationSpec = tween(300)
+                ) + fadeOut(animationSpec = tween(150))
+            },
+            popEnterTransition = {
+                slideInHorizontally(
+                    initialOffsetX = { fullWidth -> -fullWidth / 4 },
+                    animationSpec = tween(300)
+                ) + fadeIn(animationSpec = tween(300))
+            },
+            popExitTransition = {
+                slideOutHorizontally(
+                    targetOffsetX = { fullWidth -> fullWidth },
+                    animationSpec = tween(300)
+                ) + fadeOut(animationSpec = tween(150))
+            }
+        ) {
+            composable("home") { HomeScreen(navController, viewModel) }
+            composable("details/{accountId}/{accountName}") { backStackEntry ->
+                val accountId = backStackEntry.arguments?.getString("accountId")?.toInt() ?: 0
+                val accountName = backStackEntry.arguments?.getString("accountName") ?: "Details"
+                DetailsScreen(navController, viewModel, accountId, accountName)
+            }
+            composable("categories") { CategoryManagementScreen(navController, viewModel) }
         }
-        composable("categories") { CategoryManagementScreen(navController, viewModel) }
     }
 }
 
@@ -161,7 +197,7 @@ fun HomeScreen(navController: NavController, viewModel: MainViewModel) {
                 actions = {
                     // Theme Toggle Button
                     IconButton(
-                        onClick = { ThemeManager.toggleTheme() }
+                        onClick = { ThemeManager.toggleTheme(colors.isDark) }
                     ) {
                         Box(
                             modifier = Modifier
