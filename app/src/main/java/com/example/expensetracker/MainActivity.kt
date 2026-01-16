@@ -131,13 +131,54 @@ fun HomeScreen(navController: NavController, viewModel: MainViewModel) {
         topBar = {
             CenterAlignedTopAppBar(
                 title = {
-                    Text(
-                        "My Wallets",
-                        color = colors.textPrimary,
-                        fontWeight = FontWeight.Bold
-                    )
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Box(
+                            modifier = Modifier
+                                .size(36.dp)
+                                .clip(RoundedCornerShape(10.dp))
+                                .background(
+                                    brush = Brush.linearGradient(
+                                        colors = listOf(colors.gradient1, colors.gradient2)
+                                    )
+                                ),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                Icons.Default.AccountBalanceWallet,
+                                contentDescription = null,
+                                tint = Color.White,
+                                modifier = Modifier.size(20.dp)
+                            )
+                        }
+                        Spacer(modifier = Modifier.width(12.dp))
+                        Text(
+                            "My Wallets",
+                            color = colors.textPrimary,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
                 },
                 actions = {
+                    // Theme Toggle Button
+                    IconButton(
+                        onClick = { ThemeManager.toggleTheme() }
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(40.dp)
+                                .clip(CircleShape)
+                                .background(colors.accentLight),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                imageVector = if (colors.isDark) Icons.Default.LightMode else Icons.Default.DarkMode,
+                                contentDescription = "Toggle Theme",
+                                tint = colors.accent,
+                                modifier = Modifier.size(22.dp)
+                            )
+                        }
+                    }
+                    // Settings Button
                     IconButton(onClick = { navController.navigate("categories") }) {
                         Icon(
                             Icons.Default.Settings,
@@ -157,7 +198,7 @@ fun HomeScreen(navController: NavController, viewModel: MainViewModel) {
                 containerColor = colors.accent,
                 contentColor = Color.White,
                 shape = RoundedCornerShape(16.dp),
-                modifier = Modifier.shadow(8.dp, RoundedCornerShape(16.dp))
+                modifier = Modifier.shadow(12.dp, RoundedCornerShape(16.dp))
             ) {
                 Icon(Icons.Default.Add, contentDescription = "Add")
             }
@@ -273,13 +314,13 @@ fun AnimatedAccountCard(
 ) {
     var visible by remember { mutableStateOf(false) }
     val scale by animateFloatAsState(
-        targetValue = if (visible) 1f else 0.8f,
-        animationSpec = spring(dampingRatio = 0.6f, stiffness = 300f),
+        targetValue = if (visible) 1f else 0.85f,
+        animationSpec = spring(dampingRatio = 0.7f, stiffness = 400f),
         label = "scale"
     )
     val alpha by animateFloatAsState(
         targetValue = if (visible) 1f else 0f,
-        animationSpec = tween(300, delayMillis = index * 50),
+        animationSpec = tween(350, delayMillis = index * 60),
         label = "alpha"
     )
 
@@ -288,13 +329,13 @@ fun AnimatedAccountCard(
     Card(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(vertical = 8.dp)
+            .padding(vertical = 6.dp)
             .scale(scale)
             .alpha(alpha)
             .clickable { onClick() },
-        shape = RoundedCornerShape(20.dp),
+        shape = RoundedCornerShape(24.dp),
         colors = CardDefaults.cardColors(containerColor = colors.card),
-        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+        elevation = CardDefaults.cardElevation(defaultElevation = 4.dp)
     ) {
         Row(
             modifier = Modifier
@@ -304,18 +345,23 @@ fun AnimatedAccountCard(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
+                // Gradient Icon Background
                 Box(
                     modifier = Modifier
-                        .size(52.dp)
-                        .clip(RoundedCornerShape(14.dp))
-                        .background(colors.accentLight),
+                        .size(56.dp)
+                        .clip(RoundedCornerShape(16.dp))
+                        .background(
+                            brush = Brush.linearGradient(
+                                colors = listOf(colors.gradient1, colors.gradient2)
+                            )
+                        ),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
                         Icons.Default.AccountBalanceWallet,
                         contentDescription = null,
-                        tint = colors.accent,
-                        modifier = Modifier.size(26.dp)
+                        tint = Color.White,
+                        modifier = Modifier.size(28.dp)
                     )
                 }
                 Spacer(modifier = Modifier.width(16.dp))
@@ -323,23 +369,47 @@ fun AnimatedAccountCard(
                     Text(
                         account.name,
                         style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.SemiBold,
+                        fontWeight = FontWeight.Bold,
                         color = colors.textPrimary
                     )
-                    Text(
-                        "Balance",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = colors.textTertiary
-                    )
+                    Spacer(modifier = Modifier.height(4.dp))
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(8.dp)
+                                .clip(CircleShape)
+                                .background(
+                                    if (account.totalAmount >= 0) colors.income 
+                                    else colors.expense
+                                )
+                        )
+                        Text(
+                            "Balance",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = colors.textTertiary
+                        )
+                    }
                 }
             }
-            Text(
-                text = if (account.totalAmount >= 0) "₹${account.totalAmount.toInt()}"
-                else "-₹${kotlin.math.abs(account.totalAmount.toInt())}",
-                style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.Bold,
-                color = if (account.totalAmount >= 0) colors.income else colors.expense
-            )
+            
+            Column(horizontalAlignment = Alignment.End) {
+                Text(
+                    text = if (account.totalAmount >= 0) "₹${String.format("%,d", account.totalAmount.toInt())}"
+                    else "-₹${String.format("%,d", kotlin.math.abs(account.totalAmount.toInt()))}",
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.Bold,
+                    color = if (account.totalAmount >= 0) colors.income else colors.expense
+                )
+                Icon(
+                    Icons.Default.ArrowForward,
+                    contentDescription = null,
+                    tint = colors.textTertiary,
+                    modifier = Modifier.size(16.dp)
+                )
+            }
         }
     }
 }
@@ -628,78 +698,131 @@ fun DateFilterChips(
 
 @Composable
 fun SummaryCard(income: Double, expense: Double, colors: ExpenseTrackerColors) {
+    val balance = income - expense
+    
     Card(
         modifier = Modifier
             .fillMaxWidth()
             .padding(vertical = 8.dp),
-        shape = RoundedCornerShape(20.dp),
+        shape = RoundedCornerShape(24.dp),
         colors = CardDefaults.cardColors(containerColor = colors.card),
-        elevation = CardDefaults.cardElevation(2.dp)
+        elevation = CardDefaults.cardElevation(4.dp)
     ) {
-        Row(
+        Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(20.dp),
-            horizontalArrangement = Arrangement.SpaceEvenly
+                .padding(20.dp)
         ) {
-            // Income
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Box(
-                    modifier = Modifier
-                        .size(44.dp)
-                        .clip(CircleShape)
-                        .background(colors.incomeLight),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        Icons.Default.TrendingUp,
-                        null,
-                        tint = colors.income,
-                        modifier = Modifier.size(22.dp)
-                    )
-                }
-                Spacer(modifier = Modifier.height(8.dp))
-                Text("Income", style = MaterialTheme.typography.bodySmall, color = colors.textTertiary)
-                Text(
-                    "+₹${income.toInt()}",
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
-                    color = colors.income
-                )
-            }
-
-            // Divider
+            // Balance Header with Gradient
             Box(
                 modifier = Modifier
-                    .width(1.dp)
-                    .height(70.dp)
-                    .background(colors.divider)
-            )
-
-            // Expense
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Box(
-                    modifier = Modifier
-                        .size(44.dp)
-                        .clip(CircleShape)
-                        .background(colors.expenseLight),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        Icons.Default.TrendingDown,
-                        null,
-                        tint = colors.expense,
-                        modifier = Modifier.size(22.dp)
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(16.dp))
+                    .background(
+                        brush = Brush.horizontalGradient(
+                            colors = listOf(colors.gradient1, colors.gradient2)
+                        )
+                    )
+                    .padding(16.dp)
+            ) {
+                Column {
+                    Text(
+                        "Net Balance",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = Color.White.copy(alpha = 0.8f)
+                    )
+                    Spacer(modifier = Modifier.height(4.dp))
+                    Text(
+                        text = if (balance >= 0) "₹${String.format("%,d", balance.toInt())}"
+                        else "-₹${String.format("%,d", kotlin.math.abs(balance.toInt()))}",
+                        style = MaterialTheme.typography.headlineMedium,
+                        fontWeight = FontWeight.Bold,
+                        color = Color.White
                     )
                 }
-                Spacer(modifier = Modifier.height(8.dp))
-                Text("Expense", style = MaterialTheme.typography.bodySmall, color = colors.textTertiary)
-                Text(
-                    "-₹${expense.toInt()}",
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
-                    color = colors.expense
+            }
+            
+            Spacer(modifier = Modifier.height(20.dp))
+            
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceEvenly
+            ) {
+                // Income
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(52.dp)
+                            .clip(RoundedCornerShape(16.dp))
+                            .background(colors.incomeLight),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            Icons.Default.ArrowCircleUp,
+                            null,
+                            tint = colors.income,
+                            modifier = Modifier.size(28.dp)
+                        )
+                    }
+                    Spacer(modifier = Modifier.height(10.dp))
+                    Text(
+                        "Income",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = colors.textTertiary
+                    )
+                    Spacer(modifier = Modifier.height(4.dp))
+                    Text(
+                        "+₹${String.format("%,d", income.toInt())}",
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold,
+                        color = colors.income
+                    )
+                }
+
+                // Divider
+                Box(
+                    modifier = Modifier
+                        .width(1.dp)
+                        .height(80.dp)
+                        .background(colors.divider)
                 )
+
+                // Expense
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(52.dp)
+                            .clip(RoundedCornerShape(16.dp))
+                            .background(colors.expenseLight),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            Icons.Default.ArrowCircleDown,
+                            null,
+                            tint = colors.expense,
+                            modifier = Modifier.size(28.dp)
+                        )
+                    }
+                    Spacer(modifier = Modifier.height(10.dp))
+                    Text(
+                        "Expense",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = colors.textTertiary
+                    )
+                    Spacer(modifier = Modifier.height(4.dp))
+                    Text(
+                        "-₹${String.format("%,d", expense.toInt())}",
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold,
+                        color = colors.expense
+                    )
+                }
             }
         }
     }
@@ -848,13 +971,13 @@ fun AnimatedEntryItem(
 ) {
     var visible by remember { mutableStateOf(false) }
     val offsetY by animateDpAsState(
-        targetValue = if (visible) 0.dp else 20.dp,
-        animationSpec = tween(300, delayMillis = index * 30),
+        targetValue = if (visible) 0.dp else 16.dp,
+        animationSpec = tween(350, delayMillis = index * 40),
         label = "offsetY"
     )
     val alpha by animateFloatAsState(
         targetValue = if (visible) 1f else 0f,
-        animationSpec = tween(300, delayMillis = index * 30),
+        animationSpec = tween(350, delayMillis = index * 40),
         label = "alpha"
     )
 
@@ -863,17 +986,17 @@ fun AnimatedEntryItem(
     Card(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(vertical = 4.dp)
+            .padding(vertical = 5.dp)
             .offset(y = offsetY)
             .alpha(alpha),
-        shape = RoundedCornerShape(16.dp),
+        shape = RoundedCornerShape(18.dp),
         colors = CardDefaults.cardColors(containerColor = colors.card),
-        elevation = CardDefaults.cardElevation(1.dp)
+        elevation = CardDefaults.cardElevation(2.dp)
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(16.dp),
+                .padding(horizontal = 16.dp, vertical = 14.dp),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
@@ -881,64 +1004,79 @@ fun AnimatedEntryItem(
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier.weight(1f)
             ) {
-                // Category Icon
+                // Category Icon with enhanced styling
                 val categoryColor = if (category != null) parseColor(category.colorHex)
                 else if (entry.isIncome) colors.income else colors.expense
 
                 Box(
                     modifier = Modifier
-                        .size(44.dp)
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(categoryColor.copy(alpha = 0.15f)),
+                        .size(48.dp)
+                        .clip(RoundedCornerShape(14.dp))
+                        .background(categoryColor.copy(alpha = 0.12f)),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
-                        if (entry.isIncome) Icons.Default.TrendingUp
+                        if (entry.isIncome) Icons.Default.ArrowCircleUp
                         else if (category != null) getCategoryIcon(category.icon)
                         else Icons.Default.Receipt,
                         null,
                         tint = categoryColor,
-                        modifier = Modifier.size(22.dp)
+                        modifier = Modifier.size(24.dp)
                     )
                 }
-                Spacer(modifier = Modifier.width(12.dp))
+                Spacer(modifier = Modifier.width(14.dp))
                 Column {
                     Text(
                         if (entry.description.isEmpty()) {
                             if (entry.isIncome) "Income" else category?.name ?: "Expense"
                         } else entry.description,
                         style = MaterialTheme.typography.bodyLarge,
-                        fontWeight = FontWeight.Medium,
+                        fontWeight = FontWeight.SemiBold,
                         color = colors.textPrimary,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
-                    Text(
-                        SimpleDateFormat("dd MMM, hh:mm a", Locale.getDefault())
-                            .format(Date(entry.date)),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = colors.textTertiary
-                    )
+                    Spacer(modifier = Modifier.height(2.dp))
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        Icon(
+                            Icons.Default.Schedule,
+                            contentDescription = null,
+                            tint = colors.textTertiary,
+                            modifier = Modifier.size(12.dp)
+                        )
+                        Text(
+                            SimpleDateFormat("dd MMM, hh:mm a", Locale.getDefault())
+                                .format(Date(entry.date)),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = colors.textTertiary
+                        )
+                    }
                 }
             }
 
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    if (entry.isIncome) "+₹${entry.amount.toInt()}" else "-₹${entry.amount.toInt()}",
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
-                    color = if (entry.isIncome) colors.income else colors.expense
-                )
-                Spacer(modifier = Modifier.width(8.dp))
+                Column(horizontalAlignment = Alignment.End) {
+                    Text(
+                        if (entry.isIncome) "+₹${String.format("%,d", entry.amount.toInt())}" 
+                        else "-₹${String.format("%,d", entry.amount.toInt())}",
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold,
+                        color = if (entry.isIncome) colors.income else colors.expense
+                    )
+                }
+                Spacer(modifier = Modifier.width(4.dp))
                 IconButton(
                     onClick = onDelete,
-                    modifier = Modifier.size(32.dp)
+                    modifier = Modifier.size(36.dp)
                 ) {
                     Icon(
-                        Icons.Default.Close,
+                        Icons.Default.DeleteOutline,
                         "Delete",
                         tint = colors.textTertiary,
-                        modifier = Modifier.size(18.dp)
+                        modifier = Modifier.size(20.dp)
                     )
                 }
             }
