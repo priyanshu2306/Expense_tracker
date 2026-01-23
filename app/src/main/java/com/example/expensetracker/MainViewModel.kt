@@ -158,7 +158,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         amount: Double,
         desc: String,
         categoryId: Int? = null,
-        isIncome: Boolean = false
+        isIncome: Boolean = false,
+        date: Long = System.currentTimeMillis()
     ) {
         viewModelScope.launch {
             val absoluteAmount = kotlin.math.abs(amount)
@@ -167,7 +168,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     accountId = accountId,
                     amount = absoluteAmount,
                     description = desc,
-                    date = System.currentTimeMillis(),
+                    date = date,
                     categoryId = categoryId,
                     isIncome = isIncome
                 )
@@ -184,7 +185,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         newAmount: Double,
         newDescription: String,
         newCategoryId: Int?,
-        newIsIncome: Boolean
+        newIsIncome: Boolean,
+        newDate: Long
     ) {
         viewModelScope.launch {
             val absoluteNewAmount = kotlin.math.abs(newAmount)
@@ -200,7 +202,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 amount = absoluteNewAmount,
                 description = newDescription,
                 categoryId = newCategoryId,
-                isIncome = newIsIncome
+                isIncome = newIsIncome,
+                date = newDate
             )
             
             // Update the account total with the difference

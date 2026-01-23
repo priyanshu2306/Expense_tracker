@@ -99,10 +99,10 @@ interface ExpenseDao {
     // Update an existing entry
     @Query("""
         UPDATE entries 
-        SET amount = :amount, description = :description, categoryId = :categoryId, isIncome = :isIncome 
+        SET amount = :amount, description = :description, categoryId = :categoryId, isIncome = :isIncome, date = :date 
         WHERE id = :entryId
     """)
-    suspend fun updateEntry(entryId: Int, amount: Double, description: String, categoryId: Int?, isIncome: Boolean)
+    suspend fun updateEntry(entryId: Int, amount: Double, description: String, categoryId: Int?, isIncome: Boolean, date: Long)
 
     @Query("SELECT * FROM entries WHERE id = :id")
     suspend fun getEntryById(id: Int): ExpenseEntry?

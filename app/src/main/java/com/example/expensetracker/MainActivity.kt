@@ -882,8 +882,8 @@ fun DetailsScreen(
             AddEntrySheet(
                 categories = categories,
                 colors = colors,
-                onAdd = { amount, description, categoryId, isIncome ->
-                    viewModel.addEntry(accountId, amount, description, categoryId, isIncome)
+                onAdd = { amount, description, categoryId, isIncome, date ->
+                    viewModel.addEntry(accountId, amount, description, categoryId, isIncome, date)
                     scope.launch {
                         sheetState.hide()
                         showAddSheet = false
@@ -914,9 +914,9 @@ fun DetailsScreen(
                 categories = categories,
                 colors = colors,
                 existingEntry = entryToEdit,
-                onAdd = { _, _, _, _ -> },  // Not used in edit mode
-                onUpdate = { entry, amount, description, categoryId, isIncome ->
-                    viewModel.updateEntry(entry, amount, description, categoryId, isIncome)
+                onAdd = { _, _, _, _, _ -> },  // Not used in edit mode
+                onUpdate = { entry, amount, description, categoryId, isIncome, date ->
+                    viewModel.updateEntry(entry, amount, description, categoryId, isIncome, date)
                     scope.launch {
                         editSheetState.hide()
                         showEditSheet = false
@@ -1397,13 +1397,14 @@ fun AnimatedEntryItem(
 }
 
 // ==================== ADD/EDIT ENTRY BOTTOM SHEET ====================
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AddEntrySheet(
     categories: List<Category>,
     colors: ExpenseTrackerColors,
     existingEntry: ExpenseEntry? = null,  // Pass entry for edit mode
-    onAdd: (Double, String, Int?, Boolean) -> Unit,
-    onUpdate: ((ExpenseEntry, Double, String, Int?, Boolean) -> Unit)? = null,  // For edit mode
+    onAdd: (Double, String, Int?, Boolean, Long) -> Unit,
+    onUpdate: ((ExpenseEntry, Double, String, Int?, Boolean, Long) -> Unit)? = null,  // For edit mode
     onDismiss: () -> Unit
 ) {
     val isEditMode = existingEntry != null
@@ -1413,6 +1414,25 @@ fun AddEntrySheet(
     var selectedCategoryId by remember { mutableStateOf<Int?>(existingEntry?.categoryId) }
     var isIncome by remember { mutableStateOf(existingEntry?.isIncome ?: false) }
     var amountError by remember { mutableStateOf<String?>(null) }
+    
+    // Date/Time state
+    var selectedDate by remember { 
+        mutableStateOf(existingEntry?.date ?: System.currentTimeMillis()) 
+    }
+    var showDatePicker by remember { mutableStateOf(false) }
+    var showTimePicker by remember { mutableStateOf(false) }
+    
+    // Date/Time pickers
+    val datePickerState = rememberDatePickerState(
+        initialSelectedDateMillis = selectedDate
+    )
+    val calendar = remember { Calendar.getInstance() }
+    calendar.timeInMillis = selectedDate
+    val timePickerState = rememberTimePickerState(
+        initialHour = calendar.get(Calendar.HOUR_OF_DAY),
+        initialMinute = calendar.get(Calendar.MINUTE),
+        is24Hour = false
+    )
 
     Column(
         modifier = Modifier
@@ -1562,6 +1582,62 @@ fun AddEntrySheet(
             )
         )
 
+        Spacer(modifier = Modifier.height(16.dp))
+
+        // Date/Time Picker Row
+        Text(
+            "Date & Time",
+            style = MaterialTheme.typography.titleSmall,
+            color = colors.textSecondary
+        )
+        Spacer(modifier = Modifier.height(8.dp))
+        
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(12.dp))
+                .background(colors.background)
+                .clickable { showDatePicker = true }
+                .padding(16.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(
+                    Icons.Default.CalendarMonth,
+                    contentDescription = null,
+                    tint = colors.accent,
+                    modifier = Modifier.size(24.dp)
+                )
+                Spacer(modifier = Modifier.width(12.dp))
+                Text(
+                    SimpleDateFormat("dd MMM yyyy", Locale.getDefault()).format(Date(selectedDate)),
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = colors.textPrimary
+                )
+            }
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier
+                    .clip(RoundedCornerShape(8.dp))
+                    .clickable { showTimePicker = true }
+                    .padding(8.dp)
+            ) {
+                Icon(
+                    Icons.Default.Schedule,
+                    contentDescription = null,
+                    tint = colors.accent,
+                    modifier = Modifier.size(20.dp)
+                )
+                Spacer(modifier = Modifier.width(8.dp))
+                Text(
+                    SimpleDateFormat("hh:mm a", Locale.getDefault()).format(Date(selectedDate)),
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = colors.textPrimary
+                )
+            }
+        }
+
         // Category Selection (only for expenses)
         if (!isIncome) {
             Spacer(modifier = Modifier.height(20.dp))
@@ -1629,9 +1705,9 @@ fun AddEntrySheet(
                     }
                     else -> {
                         if (isEditMode && existingEntry != null && onUpdate != null) {
-                            onUpdate(existingEntry, amountValue, description, selectedCategoryId, isIncome)
+                            onUpdate(existingEntry, amountValue, description, selectedCategoryId, isIncome, selectedDate)
                         } else {
-                            onAdd(amountValue, description, selectedCategoryId, isIncome)
+                            onAdd(amountValue, description, selectedCategoryId, isIncome, selectedDate)
                         }
                     }
                 }
@@ -1663,6 +1739,70 @@ fun AddEntrySheet(
         }
 
         Spacer(modifier = Modifier.height(16.dp))
+    }
+    
+    // Date Picker Dialog
+    if (showDatePicker) {
+        DatePickerDialog(
+            onDismissRequest = { showDatePicker = false },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        datePickerState.selectedDateMillis?.let { dateMillis ->
+                            // Combine selected date with existing time
+                            val existingCal = Calendar.getInstance().apply { timeInMillis = selectedDate }
+                            val newCal = Calendar.getInstance().apply { 
+                                timeInMillis = dateMillis
+                                set(Calendar.HOUR_OF_DAY, existingCal.get(Calendar.HOUR_OF_DAY))
+                                set(Calendar.MINUTE, existingCal.get(Calendar.MINUTE))
+                                set(Calendar.SECOND, 0)
+                                set(Calendar.MILLISECOND, 0)
+                            }
+                            selectedDate = newCal.timeInMillis
+                        }
+                        showDatePicker = false
+                    }
+                ) { Text("OK") }
+            },
+            dismissButton = {
+                TextButton(onClick = { showDatePicker = false }) { Text("Cancel") }
+            }
+        ) {
+            DatePicker(state = datePickerState)
+        }
+    }
+    
+    // Time Picker Dialog
+    if (showTimePicker) {
+        AlertDialog(
+            onDismissRequest = { showTimePicker = false },
+            containerColor = colors.card,
+            title = { Text("Select Time", color = colors.textPrimary) },
+            text = {
+                TimePicker(
+                    state = timePickerState,
+                    modifier = Modifier.fillMaxWidth()
+                )
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        val newCal = Calendar.getInstance().apply {
+                            timeInMillis = selectedDate
+                            set(Calendar.HOUR_OF_DAY, timePickerState.hour)
+                            set(Calendar.MINUTE, timePickerState.minute)
+                            set(Calendar.SECOND, 0)
+                            set(Calendar.MILLISECOND, 0)
+                        }
+                        selectedDate = newCal.timeInMillis
+                        showTimePicker = false
+                    }
+                ) { Text("OK") }
+            },
+            dismissButton = {
+                TextButton(onClick = { showTimePicker = false }) { Text("Cancel") }
+            }
+        )
     }
 }
 
