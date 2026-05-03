@@ -89,7 +89,10 @@ val categoryIconMap = mapOf(
     "account_balance" to Icons.Default.AccountBalance,
     "attach_money" to Icons.Default.AttachMoney,
     "monetization_on" to Icons.Default.MonetizationOn,
-    "currency_exchange" to Icons.Default.CurrencyExchange
+    "currency_exchange" to Icons.Default.CurrencyExchange,
+    // Account group icons
+    "folder" to Icons.Default.Folder,
+    "person" to Icons.Default.Person
 )
 
 fun getCategoryIcon(iconName: String): ImageVector {
@@ -154,6 +157,11 @@ fun ExpenseApp() {
             }
         ) {
             composable("home") { HomeScreen(navController, viewModel) }
+            composable("account/{groupId}/{groupName}") { backStackEntry ->
+                val groupId = backStackEntry.arguments?.getString("groupId")?.toInt() ?: 0
+                val groupName = backStackEntry.arguments?.getString("groupName") ?: "Account"
+                AccountDetailScreen(navController, viewModel, groupId, groupName)
+            }
             composable("details/{accountId}/{accountName}") { backStackEntry ->
                 val accountId = backStackEntry.arguments?.getString("accountId")?.toInt() ?: 0
                 val accountName = backStackEntry.arguments?.getString("accountName") ?: "Details"
@@ -168,14 +176,14 @@ fun ExpenseApp() {
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HomeScreen(navController: NavController, viewModel: MainViewModel) {
-    val accounts by viewModel.allAccounts.collectAsState(initial = emptyList())
+    val accountGroups by viewModel.allAccountGroups.collectAsState(initial = emptyList())
     val totalBalance by viewModel.totalBalance.collectAsState(initial = 0.0)
     val totalIncome by viewModel.totalIncome.collectAsState(initial = 0.0)
     val totalExpenses by viewModel.totalExpenses.collectAsState(initial = 0.0)
     
     var showDialog by remember { mutableStateOf(false) }
-    var newAccountName by remember { mutableStateOf("") }
-    var selectedWalletIcon by remember { mutableStateOf("account_balance_wallet") }
+    var newGroupName by remember { mutableStateOf("") }
+    var selectedGroupIcon by remember { mutableStateOf("folder") }
     var nameError by remember { mutableStateOf<String?>(null) }
     val colors = ExpenseTheme.colors
 
@@ -205,7 +213,7 @@ fun HomeScreen(navController: NavController, viewModel: MainViewModel) {
                         }
                         Spacer(modifier = Modifier.width(12.dp))
                         Text(
-                            "My Wallets",
+                            "My Accounts",
                             color = colors.textPrimary,
                             fontWeight = FontWeight.Bold
                         )
@@ -253,11 +261,11 @@ fun HomeScreen(navController: NavController, viewModel: MainViewModel) {
                 shape = RoundedCornerShape(16.dp),
                 modifier = Modifier.shadow(12.dp, RoundedCornerShape(16.dp))
             ) {
-                Icon(Icons.Default.Add, contentDescription = "Add")
+                Icon(Icons.Default.Add, contentDescription = "Add Account")
             }
         }
     ) { padding ->
-        if (accounts.isEmpty()) {
+        if (accountGroups.isEmpty()) {
             // Empty state
             Box(
                 modifier = Modifier
@@ -270,20 +278,20 @@ fun HomeScreen(navController: NavController, viewModel: MainViewModel) {
                     modifier = Modifier.padding(32.dp)
                 ) {
                     Icon(
-                        Icons.Default.AccountBalanceWallet,
+                        Icons.Default.Folder,
                         contentDescription = null,
                         modifier = Modifier.size(80.dp),
                         tint = colors.textTertiary
                     )
                     Spacer(modifier = Modifier.height(16.dp))
                     Text(
-                        "No wallets yet",
+                        "No accounts yet",
                         style = MaterialTheme.typography.titleLarge,
                         color = colors.textSecondary
                     )
                     Spacer(modifier = Modifier.height(8.dp))
                     Text(
-                        "Tap the + button to create your first wallet",
+                        "Tap + to create your first account,\nthen add wallets inside it",
                         style = MaterialTheme.typography.bodyMedium,
                         color = colors.textTertiary,
                         textAlign = TextAlign.Center
@@ -310,13 +318,14 @@ fun HomeScreen(navController: NavController, viewModel: MainViewModel) {
                     Spacer(modifier = Modifier.height(16.dp))
                 }
                 
-                itemsIndexed(accounts) { index, account ->
-                    AnimatedAccountCard(
-                        account = account,
+                itemsIndexed(accountGroups) { index, group ->
+                    AccountGroupCard(
+                        group = group,
                         index = index,
+                        viewModel = viewModel,
                         colors = colors,
                         onClick = {
-                            navController.navigate("details/${account.id}/${account.name}")
+                            navController.navigate("account/${group.id}/${group.name}")
                         }
                     )
                 }
@@ -324,29 +333,30 @@ fun HomeScreen(navController: NavController, viewModel: MainViewModel) {
             }
         }
 
-        // Create Account Dialog with Icon Picker and Validation
+        // Create Account Group Dialog with Icon Picker
         if (showDialog) {
             AlertDialog(
                 onDismissRequest = { 
                     showDialog = false
                     nameError = null
-                    newAccountName = ""
-                    selectedWalletIcon = "account_balance_wallet"
+                    newGroupName = ""
+                    selectedGroupIcon = "folder"
                 },
                 containerColor = colors.card,
                 shape = RoundedCornerShape(24.dp),
                 title = {
-                    Text("Create Wallet", color = colors.textPrimary, fontWeight = FontWeight.Bold)
+                    Text("Create Account", color = colors.textPrimary, fontWeight = FontWeight.Bold)
                 },
                 text = {
                     Column {
                         OutlinedTextField(
-                            value = newAccountName,
+                            value = newGroupName,
                             onValueChange = { 
-                                newAccountName = it
-                                nameError = null  // Clear error on input
+                                newGroupName = it
+                                nameError = null
                             },
-                            label = { Text("Wallet Name") },
+                            label = { Text("Account Name") },
+                            placeholder = { Text("e.g. Personal, Business") },
                             singleLine = true,
                             isError = nameError != null,
                             supportingText = if (nameError != null) {
@@ -375,8 +385,8 @@ fun HomeScreen(navController: NavController, viewModel: MainViewModel) {
                         LazyRow(
                             horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
-                            items(WalletIcons.list) { iconName ->
-                                val isSelected = selectedWalletIcon == iconName
+                            items(AccountGroupIcons.list) { iconName ->
+                                val isSelected = selectedGroupIcon == iconName
                                 Box(
                                     modifier = Modifier
                                         .size(48.dp)
@@ -385,11 +395,11 @@ fun HomeScreen(navController: NavController, viewModel: MainViewModel) {
                                             if (isSelected) colors.accent
                                             else colors.surface
                                         )
-                                        .clickable { selectedWalletIcon = iconName },
+                                        .clickable { selectedGroupIcon = iconName },
                                     contentAlignment = Alignment.Center
                                 ) {
                                     Icon(
-                                        getWalletIcon(iconName),
+                                        getCategoryIcon(iconName),
                                         contentDescription = iconName,
                                         tint = if (isSelected) Color.White else colors.textSecondary,
                                         modifier = Modifier.size(24.dp)
@@ -402,20 +412,19 @@ fun HomeScreen(navController: NavController, viewModel: MainViewModel) {
                 confirmButton = {
                     Button(
                         onClick = {
-                            // Validation
-                            val trimmedName = newAccountName.trim()
+                            val trimmedName = newGroupName.trim()
                             when {
                                 trimmedName.isEmpty() -> {
-                                    nameError = "Wallet name cannot be empty"
+                                    nameError = "Account name cannot be empty"
                                 }
                                 trimmedName.length > 30 -> {
                                     nameError = "Name too long (max 30 characters)"
                                 }
                                 else -> {
-                                    viewModel.addAccount(trimmedName, selectedWalletIcon)
+                                    viewModel.addAccountGroup(trimmedName, selectedGroupIcon)
                                     showDialog = false
-                                    newAccountName = ""
-                                    selectedWalletIcon = "account_balance_wallet"
+                                    newGroupName = ""
+                                    selectedGroupIcon = "folder"
                                     nameError = null
                                 }
                             }
@@ -428,14 +437,438 @@ fun HomeScreen(navController: NavController, viewModel: MainViewModel) {
                     TextButton(onClick = { 
                         showDialog = false
                         nameError = null
-                        newAccountName = ""
-                        selectedWalletIcon = "account_balance_wallet"
+                        newGroupName = ""
+                        selectedGroupIcon = "folder"
                     }) {
                         Text("Cancel", color = colors.textSecondary)
                     }
                 }
             )
         }
+    }
+}
+
+// Account Group Card showing group name, icon, and live total balance
+@Composable
+fun AccountGroupCard(
+    group: AccountGroup,
+    index: Int,
+    viewModel: MainViewModel,
+    colors: ExpenseTrackerColors,
+    onClick: () -> Unit
+) {
+    val groupBalance by viewModel.getGroupTotalBalance(group.id).collectAsState(initial = 0.0)
+    val groupIncome by viewModel.getGroupTotalIncome(group.id).collectAsState(initial = 0.0)
+    val groupExpenses by viewModel.getGroupTotalExpenses(group.id).collectAsState(initial = 0.0)
+
+    var visible by remember { mutableStateOf(false) }
+    val scale by animateFloatAsState(
+        targetValue = if (visible) 1f else 0.85f,
+        animationSpec = spring(dampingRatio = 0.7f, stiffness = 400f),
+        label = "scale"
+    )
+    val alpha by animateFloatAsState(
+        targetValue = if (visible) 1f else 0f,
+        animationSpec = tween(350, delayMillis = index * 60),
+        label = "alpha"
+    )
+
+    LaunchedEffect(Unit) { visible = true }
+
+    Card(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 6.dp)
+            .scale(scale)
+            .alpha(alpha)
+            .clickable { onClick() },
+        shape = RoundedCornerShape(24.dp),
+        colors = CardDefaults.cardColors(containerColor = colors.card),
+        elevation = CardDefaults.cardElevation(defaultElevation = 4.dp)
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(20.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    // Gradient Icon Background
+                    Box(
+                        modifier = Modifier
+                            .size(56.dp)
+                            .clip(RoundedCornerShape(16.dp))
+                            .background(
+                                brush = Brush.linearGradient(
+                                    colors = listOf(colors.gradient1, colors.gradient2)
+                                )
+                            ),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            getCategoryIcon(group.icon),
+                            contentDescription = null,
+                            tint = Color.White,
+                            modifier = Modifier.size(28.dp)
+                        )
+                    }
+                    Spacer(modifier = Modifier.width(16.dp))
+                    Column {
+                        Text(
+                            group.name,
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold,
+                            color = colors.textPrimary
+                        )
+                        Spacer(modifier = Modifier.height(4.dp))
+                        Text(
+                            "Tap to view wallets",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = colors.textTertiary
+                        )
+                    }
+                }
+                
+                Column(horizontalAlignment = Alignment.End) {
+                    Text(
+                        text = if (groupBalance >= 0) "₹${String.format("%,d", groupBalance.toInt())}"
+                        else "-₹${String.format("%,d", kotlin.math.abs(groupBalance.toInt()))}",
+                        style = MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.Bold,
+                        color = if (groupBalance >= 0) colors.income else colors.expense
+                    )
+                    Icon(
+                        Icons.Default.ArrowForward,
+                        contentDescription = null,
+                        tint = colors.textTertiary,
+                        modifier = Modifier.size(16.dp)
+                    )
+                }
+            }
+            
+            Spacer(modifier = Modifier.height(14.dp))
+            
+            // Income / Expense summary row
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceEvenly
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Box(
+                        modifier = Modifier
+                            .size(8.dp)
+                            .clip(CircleShape)
+                            .background(colors.income)
+                    )
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text(
+                        "+₹${String.format("%,d", groupIncome.toInt())}",
+                        style = MaterialTheme.typography.bodySmall,
+                        fontWeight = FontWeight.Medium,
+                        color = colors.income
+                    )
+                }
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Box(
+                        modifier = Modifier
+                            .size(8.dp)
+                            .clip(CircleShape)
+                            .background(colors.expense)
+                    )
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text(
+                        "-₹${String.format("%,d", groupExpenses.toInt())}",
+                        style = MaterialTheme.typography.bodySmall,
+                        fontWeight = FontWeight.Medium,
+                        color = colors.expense
+                    )
+                }
+            }
+        }
+    }
+}
+// ==================== ACCOUNT DETAIL SCREEN ====================
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun AccountDetailScreen(
+    navController: NavController,
+    viewModel: MainViewModel,
+    groupId: Int,
+    groupName: String
+) {
+    val colors = ExpenseTheme.colors
+    val accounts by viewModel.getAccountsForGroup(groupId).collectAsState(initial = emptyList())
+    val groupBalance by viewModel.getGroupTotalBalance(groupId).collectAsState(initial = 0.0)
+    val groupIncome by viewModel.getGroupTotalIncome(groupId).collectAsState(initial = 0.0)
+    val groupExpenses by viewModel.getGroupTotalExpenses(groupId).collectAsState(initial = 0.0)
+
+    var showCreateWalletDialog by remember { mutableStateOf(false) }
+    var newWalletName by remember { mutableStateOf("") }
+    var selectedWalletIcon by remember { mutableStateOf("account_balance_wallet") }
+    var nameError by remember { mutableStateOf<String?>(null) }
+    var showDeleteGroupDialog by remember { mutableStateOf(false) }
+
+    Scaffold(
+        containerColor = colors.background,
+        topBar = {
+            TopAppBar(
+                title = {
+                    Text(groupName, fontWeight = FontWeight.Bold, color = colors.textPrimary)
+                },
+                navigationIcon = {
+                    IconButton(onClick = { navController.popBackStack() }) {
+                        Icon(
+                            Icons.AutoMirrored.Filled.ArrowBack,
+                            "Back",
+                            tint = colors.textPrimary
+                        )
+                    }
+                },
+                actions = {
+                    IconButton(onClick = { showDeleteGroupDialog = true }) {
+                        Icon(
+                            Icons.Default.Delete,
+                            contentDescription = "Delete Account",
+                            tint = colors.expense
+                        )
+                    }
+                },
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = colors.background)
+            )
+        },
+        floatingActionButton = {
+            FloatingActionButton(
+                onClick = { showCreateWalletDialog = true },
+                containerColor = colors.accent,
+                contentColor = Color.White,
+                shape = RoundedCornerShape(16.dp),
+                modifier = Modifier.shadow(8.dp, RoundedCornerShape(16.dp))
+            ) {
+                Icon(Icons.Default.Add, contentDescription = "Add Wallet")
+            }
+        }
+    ) { padding ->
+        LazyColumn(
+            contentPadding = padding,
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(horizontal = 20.dp)
+        ) {
+            item { Spacer(modifier = Modifier.height(10.dp)) }
+
+            // Account Group Summary Card
+            item {
+                SummaryCard(
+                    income = groupIncome,
+                    expense = groupExpenses,
+                    colors = colors
+                )
+                Spacer(modifier = Modifier.height(8.dp))
+            }
+
+            // Section Header
+            item {
+                Text(
+                    "Wallets",
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = colors.textPrimary,
+                    modifier = Modifier.padding(vertical = 8.dp)
+                )
+            }
+
+            if (accounts.isEmpty()) {
+                item {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(vertical = 48.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            Icon(
+                                Icons.Default.AccountBalanceWallet,
+                                null,
+                                modifier = Modifier.size(64.dp),
+                                tint = colors.textTertiary
+                            )
+                            Spacer(modifier = Modifier.height(12.dp))
+                            Text(
+                                "No wallets yet",
+                                style = MaterialTheme.typography.bodyLarge,
+                                color = colors.textSecondary
+                            )
+                            Spacer(modifier = Modifier.height(4.dp))
+                            Text(
+                                "Tap + to add a wallet to this account",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = colors.textTertiary
+                            )
+                        }
+                    }
+                }
+            }
+
+            itemsIndexed(accounts) { index, account ->
+                AnimatedAccountCard(
+                    account = account,
+                    index = index,
+                    colors = colors,
+                    onClick = {
+                        navController.navigate("details/${account.id}/${account.name}")
+                    }
+                )
+            }
+
+            item { Spacer(modifier = Modifier.height(100.dp)) }
+        }
+    }
+
+    // Create Wallet Dialog
+    if (showCreateWalletDialog) {
+        AlertDialog(
+            onDismissRequest = {
+                showCreateWalletDialog = false
+                nameError = null
+                newWalletName = ""
+                selectedWalletIcon = "account_balance_wallet"
+            },
+            containerColor = colors.card,
+            shape = RoundedCornerShape(24.dp),
+            title = {
+                Text("Create Wallet", color = colors.textPrimary, fontWeight = FontWeight.Bold)
+            },
+            text = {
+                Column {
+                    OutlinedTextField(
+                        value = newWalletName,
+                        onValueChange = {
+                            newWalletName = it
+                            nameError = null
+                        },
+                        label = { Text("Wallet Name") },
+                        singleLine = true,
+                        isError = nameError != null,
+                        supportingText = if (nameError != null) {
+                            { Text(nameError!!, color = colors.expense) }
+                        } else null,
+                        shape = RoundedCornerShape(12.dp),
+                        colors = OutlinedTextFieldDefaults.colors(
+                            focusedBorderColor = colors.accent,
+                            focusedLabelColor = colors.accent,
+                            cursorColor = colors.accent,
+                            errorBorderColor = colors.expense
+                        ),
+                        modifier = Modifier.fillMaxWidth()
+                    )
+
+                    Spacer(modifier = Modifier.height(16.dp))
+
+                    Text(
+                        "Choose Icon",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = colors.textSecondary
+                    )
+                    Spacer(modifier = Modifier.height(8.dp))
+
+                    LazyRow(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        items(WalletIcons.list) { iconName ->
+                            val isSelected = selectedWalletIcon == iconName
+                            Box(
+                                modifier = Modifier
+                                    .size(48.dp)
+                                    .clip(RoundedCornerShape(12.dp))
+                                    .background(
+                                        if (isSelected) colors.accent
+                                        else colors.surface
+                                    )
+                                    .clickable { selectedWalletIcon = iconName },
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(
+                                    getWalletIcon(iconName),
+                                    contentDescription = iconName,
+                                    tint = if (isSelected) Color.White else colors.textSecondary,
+                                    modifier = Modifier.size(24.dp)
+                                )
+                            }
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        val trimmedName = newWalletName.trim()
+                        when {
+                            trimmedName.isEmpty() -> {
+                                nameError = "Wallet name cannot be empty"
+                            }
+                            trimmedName.length > 30 -> {
+                                nameError = "Name too long (max 30 characters)"
+                            }
+                            else -> {
+                                viewModel.addAccount(trimmedName, groupId, selectedWalletIcon)
+                                showCreateWalletDialog = false
+                                newWalletName = ""
+                                selectedWalletIcon = "account_balance_wallet"
+                                nameError = null
+                            }
+                        }
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = colors.accent),
+                    shape = RoundedCornerShape(12.dp)
+                ) { Text("Create") }
+            },
+            dismissButton = {
+                TextButton(onClick = {
+                    showCreateWalletDialog = false
+                    nameError = null
+                    newWalletName = ""
+                    selectedWalletIcon = "account_balance_wallet"
+                }) {
+                    Text("Cancel", color = colors.textSecondary)
+                }
+            }
+        )
+    }
+
+    // Delete Account Group Dialog
+    if (showDeleteGroupDialog) {
+        AlertDialog(
+            onDismissRequest = { showDeleteGroupDialog = false },
+            containerColor = colors.card,
+            shape = RoundedCornerShape(24.dp),
+            title = { Text("Delete Account?", color = colors.textPrimary, fontWeight = FontWeight.Bold) },
+            text = {
+                Text(
+                    "This will permanently delete this account and all its wallets and transactions.",
+                    color = colors.textSecondary
+                )
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        viewModel.deleteAccountGroup(groupId)
+                        showDeleteGroupDialog = false
+                        navController.popBackStack()
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = colors.expense),
+                    shape = RoundedCornerShape(12.dp)
+                ) { Text("Delete") }
+            },
+            dismissButton = {
+                TextButton(onClick = { showDeleteGroupDialog = false }) {
+                    Text("Cancel", color = colors.textSecondary)
+                }
+            }
+        )
     }
 }
 

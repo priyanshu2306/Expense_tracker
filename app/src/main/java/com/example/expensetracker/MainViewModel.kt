@@ -24,6 +24,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     private val db = AppDatabase.getDatabase(application)
     private val dao = db.expenseDao()
 
+    // Account Groups
+    val allAccountGroups: Flow<List<AccountGroup>> = dao.getAllAccountGroups()
+
     // Accounts
     val allAccounts: Flow<List<Account>> = dao.getAllAccounts()
 
@@ -56,6 +59,25 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     dao.insertCategory(category)
                 }
             }
+        }
+    }
+
+    // ---- Account Group operations ----
+    fun getAccountsForGroup(groupId: Int): Flow<List<Account>> = dao.getAccountsForGroup(groupId)
+
+    fun getGroupTotalBalance(groupId: Int): Flow<Double> = dao.getGroupTotalBalance(groupId)
+    fun getGroupTotalIncome(groupId: Int): Flow<Double> = dao.getGroupTotalIncome(groupId)
+    fun getGroupTotalExpenses(groupId: Int): Flow<Double> = dao.getGroupTotalExpenses(groupId)
+
+    fun addAccountGroup(name: String, icon: String = "folder") {
+        viewModelScope.launch {
+            dao.insertAccountGroup(AccountGroup(name = name, icon = icon))
+        }
+    }
+
+    fun deleteAccountGroup(id: Int) {
+        viewModelScope.launch {
+            dao.deleteAccountGroupById(id)
         }
     }
 
@@ -140,9 +162,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     // Account operations
-    fun addAccount(name: String, icon: String = "account_balance_wallet") {
+    fun addAccount(name: String, groupId: Int, icon: String = "account_balance_wallet") {
         viewModelScope.launch {
-            dao.insertAccount(Account(name = name, icon = icon))
+            dao.insertAccount(Account(name = name, icon = icon, accountGroupId = groupId))
         }
     }
 

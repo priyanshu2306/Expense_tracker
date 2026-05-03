@@ -5,12 +5,15 @@ import androidx.room.Dao
 import androidx.room.Database
 import androidx.room.Entity
 import androidx.room.ForeignKey
+import androidx.room.Index
 import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.PrimaryKey
 import androidx.room.Query
 import androidx.room.Room
 import androidx.room.RoomDatabase
+import androidx.room.migration.Migration
+import androidx.sqlite.db.SupportSQLiteDatabase
 import kotlinx.coroutines.flow.Flow
 
 // --- 1. The Tables ---
@@ -23,12 +26,31 @@ data class Category(
     val colorHex: String    // Hex color for the category (e.g., "#FF5722")
 )
 
-@Entity(tableName = "accounts")
+@Entity(tableName = "account_groups")
+data class AccountGroup(
+    @PrimaryKey(autoGenerate = true) val id: Int = 0,
+    val name: String,
+    val icon: String = "folder"
+)
+
+@Entity(
+    tableName = "accounts",
+    foreignKeys = [
+        ForeignKey(
+            entity = AccountGroup::class,
+            parentColumns = ["id"],
+            childColumns = ["accountGroupId"],
+            onDelete = ForeignKey.CASCADE
+        )
+    ],
+    indices = [Index(value = ["accountGroupId"])]
+)
 data class Account(
     @PrimaryKey(autoGenerate = true) val id: Int = 0,
     val name: String,
     val totalAmount: Double = 0.0,
-    val icon: String = "account_balance_wallet"  // Wallet icon identifier
+    val icon: String = "account_balance_wallet",
+    val accountGroupId: Int
 )
 
 @Entity(
@@ -40,7 +62,8 @@ data class Account(
             childColumns = ["accountId"],
             onDelete = ForeignKey.CASCADE
         )
-    ]
+    ],
+    indices = [Index(value = ["accountId"])]
 )
 data class ExpenseEntry(
     @PrimaryKey(autoGenerate = true) val id: Int = 0,
@@ -55,9 +78,48 @@ data class ExpenseEntry(
 // --- 2. The DAO (Commands) ---
 @Dao
 interface ExpenseDao {
-    // Account operations
+    // ---- Account Group operations ----
+    @Query("SELECT * FROM account_groups ORDER BY id ASC")
+    fun getAllAccountGroups(): Flow<List<AccountGroup>>
+
+    @Insert
+    suspend fun insertAccountGroup(group: AccountGroup)
+
+    @Query("DELETE FROM account_groups WHERE id = :id")
+    suspend fun deleteAccountGroupById(id: Int)
+
+    // Get total balance for a specific account group
+    @Query("""
+        SELECT COALESCE(SUM(a.totalAmount), 0.0) 
+        FROM accounts a 
+        WHERE a.accountGroupId = :groupId
+    """)
+    fun getGroupTotalBalance(groupId: Int): Flow<Double>
+
+    // Get total income for a specific account group
+    @Query("""
+        SELECT COALESCE(SUM(e.amount), 0.0) 
+        FROM entries e 
+        INNER JOIN accounts a ON e.accountId = a.id 
+        WHERE a.accountGroupId = :groupId AND e.isIncome = 1
+    """)
+    fun getGroupTotalIncome(groupId: Int): Flow<Double>
+
+    // Get total expenses for a specific account group
+    @Query("""
+        SELECT COALESCE(SUM(e.amount), 0.0) 
+        FROM entries e 
+        INNER JOIN accounts a ON e.accountId = a.id 
+        WHERE a.accountGroupId = :groupId AND e.isIncome = 0
+    """)
+    fun getGroupTotalExpenses(groupId: Int): Flow<Double>
+
+    // ---- Account operations ----
     @Query("SELECT * FROM accounts ORDER BY id DESC")
     fun getAllAccounts(): Flow<List<Account>>
+
+    @Query("SELECT * FROM accounts WHERE accountGroupId = :groupId ORDER BY id DESC")
+    fun getAccountsForGroup(groupId: Int): Flow<List<Account>>
 
     @Insert
     suspend fun insertAccount(account: Account)
@@ -80,7 +142,7 @@ interface ExpenseDao {
     @Query("SELECT COALESCE(SUM(amount), 0.0) FROM entries WHERE isIncome = 0")
     fun getTotalExpenses(): Flow<Double>
 
-    // Entry operations
+    // ---- Entry operations ----
     @Query("SELECT * FROM entries WHERE accountId = :accId ORDER BY date DESC")
     fun getEntriesForAccount(accId: Int): Flow<List<ExpenseEntry>>
 
@@ -110,7 +172,7 @@ interface ExpenseDao {
     @Query("DELETE FROM entries WHERE id = :id")
     suspend fun deleteEntryById(id: Int)
 
-    // Category operations
+    // ---- Category operations ----
     @Query("SELECT * FROM categories ORDER BY name ASC")
     fun getAllCategories(): Flow<List<Category>>
 
@@ -127,10 +189,32 @@ interface ExpenseDao {
     suspend fun getCategoryCount(): Int
 }
 
-// --- 3. The Database Setup ---
+// --- 3. Migration from v3 to v4 ---
+val MIGRATION_3_4 = object : Migration(3, 4) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        // Create account_groups table
+        db.execSQL("""
+            CREATE TABLE IF NOT EXISTS `account_groups` (
+                `id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                `name` TEXT NOT NULL,
+                `icon` TEXT NOT NULL DEFAULT 'folder'
+            )
+        """)
+        // Insert a default group for existing wallets
+        db.execSQL("INSERT INTO `account_groups` (`id`, `name`, `icon`) VALUES (1, 'My Account', 'folder')")
+        
+        // Add accountGroupId column to accounts with default pointing to the new group
+        db.execSQL("ALTER TABLE `accounts` ADD COLUMN `accountGroupId` INTEGER NOT NULL DEFAULT 1")
+        
+        // Create index on the new FK column (required by Room schema)
+        db.execSQL("CREATE INDEX IF NOT EXISTS `index_accounts_accountGroupId` ON `accounts` (`accountGroupId`)")
+    }
+}
+
+// --- 4. The Database Setup ---
 @Database(
-    entities = [Account::class, ExpenseEntry::class, Category::class],
-    version = 3,
+    entities = [AccountGroup::class, Account::class, ExpenseEntry::class, Category::class],
+    version = 4,
     exportSchema = false
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -147,7 +231,8 @@ abstract class AppDatabase : RoomDatabase() {
                     AppDatabase::class.java,
                     "expense_tracker_db"
                 )
-                    .fallbackToDestructiveMigration() // Allows DB reset on schema change
+                    .addMigrations(MIGRATION_3_4)
+                    .fallbackToDestructiveMigration() // Safety net only
                     .build()
                 INSTANCE = instance
                 instance
@@ -156,7 +241,7 @@ abstract class AppDatabase : RoomDatabase() {
     }
 }
 
-// --- 4. Default Categories (with modern colors) ---
+// --- 5. Default Categories (with modern colors) ---
 object DefaultCategories {
     val list = listOf(
         Category(name = "Food", icon = "fastfood", colorHex = "#FF6B6B"),
@@ -170,7 +255,7 @@ object DefaultCategories {
     )
 }
 
-// --- 5. Wallet Icons ---
+// --- 6. Wallet Icons ---
 object WalletIcons {
     val list = listOf(
         "account_balance_wallet",
@@ -181,5 +266,19 @@ object WalletIcons {
         "attach_money",
         "monetization_on",
         "currency_exchange"
+    )
+}
+
+// --- 7. Account Group Icons ---
+object AccountGroupIcons {
+    val list = listOf(
+        "folder",
+        "person",
+        "work",
+        "home",
+        "school",
+        "favorite",
+        "savings",
+        "account_balance"
     )
 }
