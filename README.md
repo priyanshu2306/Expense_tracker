@@ -33,11 +33,9 @@ You can install Expense Tracker directly on your Android device without needing 
 
 ## 📸 Screenshots
 
-<img width="1080" height="2287" alt="Screenshot_20260503-223803" src="https://github.com/user-attachments/assets/a9546b8d-70ac-4c2d-a252-ea103c94060a" />
-
-<img width="1080" height="2283" alt="Screenshot_20260503-223900" src="https://github.com/user-attachments/assets/52185983-8ad7-4134-973a-6ed4cabcf36a" />
-
-<img width="1080" height="2400" alt="Screenshot_20260503-223254" src="https://github.com/user-attachments/assets/a3fecc29-920a-41d0-b1e6-805996af5149" />
+<img width="300" height="700" alt="Screenshot_20260503-223803" src="https://github.com/user-attachments/assets/a9546b8d-70ac-4c2d-a252-ea103c94060a" />
+<img width="300" height="700" alt="Screenshot_20260503-223900" src="https://github.com/user-attachments/assets/52185983-8ad7-4134-973a-6ed4cabcf36a" />
+<img width="300" height="700" alt="Screenshot_20260503-223254" src="https://github.com/user-attachments/assets/a3fecc29-920a-41d0-b1e6-805996af5149" />
 
 
 
