@@ -13,7 +13,7 @@ With support for multiple wallets, detailed transaction histories, and a beautif
 
 ## ✨ Key Features
 
-- **📊 Comprehensive Dashboard**: Get a quick overview of your total balance, income, and expenses at a glance, beautifully visualized with an intuitive donut chart.
+- **📊 Comprehensive Dashboard**: Get a quick overview of your total balance, income, and expenses at a glance. Dive into individual wallets to see your data beautifully visualized with an intuitive donut chart.
 - **💼 Multiple Wallets**: Group your accounts into folders and sub-wallets (e.g., Bank Accounts, Cash, Credit Cards).
 - **🏷️ Custom & Built-in Categories**: Organize your spending by categorizing transactions. Choose from predefined options like Travel, Food, and Entertainment, or easily create your own custom categories!
 - **📝 Easy Tracking**: Quickly record incomes and expenses with customizable dates, times, and a brief description for added context.
