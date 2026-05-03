@@ -15,7 +15,8 @@ With support for multiple wallets, detailed transaction histories, and a beautif
 
 - **📊 Comprehensive Dashboard**: Get a quick overview of your total balance, income, and expenses at a glance.
 - **💼 Multiple Wallets**: Group your accounts into folders and sub-wallets (e.g., Bank Accounts, Cash, Credit Cards).
-- **📝 Easy Tracking**: Quickly record incomes and expenses with customizable dates, times, and categories.
+- **🏷️ Custom & Built-in Categories**: Organize your spending by categorizing transactions. Choose from predefined options like Travel, Food, and Entertainment, or easily create your own custom categories!
+- **📝 Easy Tracking**: Quickly record incomes and expenses with customizable dates and times.
 - **✏️ Editable Transactions**: Made a mistake? Easily edit previous transactions to keep your records accurate.
 - **🔒 Secure Local Storage**: Your financial data never leaves your device. Everything is securely stored locally.
 - **🎨 Beautiful UI**: Enjoy a sleek, modern, and responsive design built for the best user experience.
