@@ -64,10 +64,10 @@ object BackupSerializer {
                     put(JSONObject().apply {
                         put("id", a.id)
                         put("name", a.name)
-                        put("totalAmount", a.totalAmount)
+                        put("totalAmount", safeDouble(a.totalAmount))
                         put("icon", a.icon)
                         put("accountGroupId", a.accountGroupId)
-                        put("openingBalance", a.openingBalance)
+                        put("openingBalance", safeDouble(a.openingBalance))
                     })
                 }
             })
@@ -77,7 +77,7 @@ object BackupSerializer {
                     put(JSONObject().apply {
                         put("id", e.id)
                         put("accountId", e.accountId)
-                        put("amount", e.amount)
+                        put("amount", safeDouble(e.amount))
                         put("description", e.description)
                         put("date", e.date)
                         if (e.categoryId != null) put("categoryId", e.categoryId) else put("categoryId", JSONObject.NULL)
@@ -93,7 +93,7 @@ object BackupSerializer {
                         put("id", b.id)
                         put("budgetKey", b.budgetKey)
                         if (b.categoryId != null) put("categoryId", b.categoryId) else put("categoryId", JSONObject.NULL)
-                        put("monthlyLimit", b.monthlyLimit)
+                        put("monthlyLimit", safeDouble(b.monthlyLimit))
                     })
                 }
             })
@@ -104,7 +104,7 @@ object BackupSerializer {
                         put("id", r.id)
                         put("accountId", r.accountId)
                         if (r.categoryId != null) put("categoryId", r.categoryId) else put("categoryId", JSONObject.NULL)
-                        put("amount", r.amount)
+                        put("amount", safeDouble(r.amount))
                         put("description", r.description)
                         put("isIncome", r.isIncome)
                         put("frequency", r.frequency)
@@ -118,6 +118,8 @@ object BackupSerializer {
         }
         return root.toString(2)
     }
+
+    private fun safeDouble(value: Double): Double = if (value.isFinite()) value else 0.0
 
     fun fromJson(json: String): Result<BackupPayload> = runCatching {
         val root = JSONObject(json)

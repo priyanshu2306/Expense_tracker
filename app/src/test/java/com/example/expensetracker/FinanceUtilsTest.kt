@@ -208,4 +208,26 @@ class FinanceUtilsTest {
         assertTrue(csv.contains("\"Cafe, \"\"Latte\"\"\""))
         assertTrue(csv.contains("Transfer Out"))
     }
+
+    @Test
+    fun backupSerializer_sanitizesNonFiniteNumbersAndThemeIncludesAmoled() {
+        val payload = BackupPayload(
+            accountGroups = listOf(AccountGroup(1, "Test", "folder")),
+            accounts = listOf(Account(1, "W", Double.NaN, "payments", 1, openingBalance = Double.POSITIVE_INFINITY)),
+            categories = emptyList(),
+            entries = listOf(ExpenseEntry(1, 1, Double.NEGATIVE_INFINITY, "Bad", 1700000000000L, null, false)),
+            budgets = listOf(Budget(1, Budget.OVERALL_KEY, null, Double.NaN)),
+            recurringRules = listOf(RecurringRule(1, 1, null, Double.POSITIVE_INFINITY, "R", false, RecurringFrequency.MONTHLY, 1700000000000L))
+        )
+
+        val json = BackupSerializer.toJson(payload)
+        val parsed = BackupSerializer.fromJson(json).getOrThrow()
+        assertEquals(0.0, parsed.accounts.first().openingBalance, 0.001)
+        assertEquals(0.0, parsed.accounts.first().totalAmount, 0.001)
+        assertEquals(0.0, parsed.entries.first().amount, 0.001)
+
+        val modes = com.example.expensetracker.data.preferences.ThemeMode.entries.map { it.name }
+        assertTrue("AMOLED" in modes)
+        assertEquals(4, modes.size)
+    }
 }

@@ -1,11 +1,11 @@
 package com.example.expensetracker.ui.screens
 
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.biometric.BiometricManager
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -26,6 +26,7 @@ import androidx.compose.material.icons.filled.CloudUpload
 import androidx.compose.material.icons.filled.Fingerprint
 import androidx.compose.material.icons.filled.PieChart
 import androidx.compose.material.icons.filled.Repeat
+import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.Sync
 import androidx.compose.material.icons.filled.TableChart
 import androidx.compose.material3.AlertDialog
@@ -35,6 +36,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
@@ -47,7 +49,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -63,26 +64,23 @@ import com.example.expensetracker.data.preferences.ThemeMode
 import com.example.expensetracker.ui.theme.ExpenseTheme
 import com.example.expensetracker.ui.util.CurrencyFormatter
 import com.example.expensetracker.ui.viewmodel.MainViewModel
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
-import java.text.SimpleDateFormat
-import java.util.Date
-import java.util.Locale
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun SettingsScreen(
     viewModel: MainViewModel,
     onOpenCategories: () -> Unit,
     onOpenBudgets: () -> Unit,
     onOpenRecurring: () -> Unit,
-    onNotify: (String) -> Unit,
+    onExportJson: () -> Unit,
+    onExportCsv: () -> Unit,
+    onShareJson: () -> Unit,
+    onShareCsv: () -> Unit,
+    onImportJson: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val colors = ExpenseTheme.colors
     val context = LocalContext.current
-    val scope = rememberCoroutineScope()
     val prefs by viewModel.userPreferences.collectAsStateWithLifecycle()
     val accounts by viewModel.allAccounts.collectAsStateWithLifecycle()
 
@@ -99,67 +97,6 @@ fun SettingsScreen(
         }
         manager.canAuthenticate(authenticators) == BiometricManager.BIOMETRIC_SUCCESS
     }
-
-    val exportJsonLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.CreateDocument("application/json")
-    ) { uri ->
-        if (uri == null) return@rememberLauncherForActivityResult
-        scope.launch {
-            runCatching {
-                val json = viewModel.buildBackupJson()
-                withContext(Dispatchers.IO) {
-                    context.contentResolver.openOutputStream(uri)?.use { stream ->
-                        stream.write(json.toByteArray(Charsets.UTF_8))
-                    } ?: error("Could not open file for writing")
-                }
-            }.onSuccess {
-                onNotify("Backup exported successfully")
-            }.onFailure {
-                onNotify("Export failed: ${it.message ?: "Unknown error"}")
-            }
-        }
-    }
-
-    val importJsonLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.OpenDocument()
-    ) { uri ->
-        if (uri == null) return@rememberLauncherForActivityResult
-        scope.launch {
-            runCatching {
-                withContext(Dispatchers.IO) {
-                    context.contentResolver.openInputStream(uri)?.use { stream ->
-                        stream.bufferedReader(Charsets.UTF_8).readText()
-                    } ?: error("Could not read selected file")
-                }
-            }.onSuccess { content ->
-                viewModel.importBackupJson(content)
-            }.onFailure {
-                onNotify("Import failed: ${it.message ?: "Unknown error"}")
-            }
-        }
-    }
-
-    val exportCsvLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.CreateDocument("text/csv")
-    ) { uri ->
-        if (uri == null) return@rememberLauncherForActivityResult
-        scope.launch {
-            runCatching {
-                val csv = viewModel.buildTransactionsCsv()
-                withContext(Dispatchers.IO) {
-                    context.contentResolver.openOutputStream(uri)?.use { stream ->
-                        stream.write(csv.toByteArray(Charsets.UTF_8))
-                    } ?: error("Could not open file for writing")
-                }
-            }.onSuccess {
-                onNotify("CSV exported successfully")
-            }.onFailure {
-                onNotify("CSV export failed: ${it.message ?: "Unknown error"}")
-            }
-        }
-    }
-
-    val dateStamp = remember { SimpleDateFormat("yyyyMMdd", Locale.US).format(Date()) }
 
     Scaffold(
         modifier = modifier,
@@ -195,7 +132,10 @@ fun SettingsScreen(
                     Column(modifier = Modifier.padding(16.dp)) {
                         Text("Appearance", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = colors.textPrimary)
                         Spacer(modifier = Modifier.height(10.dp))
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        FlowRow(
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
                             ThemeMode.entries.forEach { mode ->
                                 FilterChip(
                                     selected = prefs.themeMode == mode,
@@ -206,6 +146,7 @@ fun SettingsScreen(
                                                 ThemeMode.SYSTEM -> "System"
                                                 ThemeMode.LIGHT -> "Light"
                                                 ThemeMode.DARK -> "Dark"
+                                                ThemeMode.AMOLED -> "AMOLED"
                                             }
                                         )
                                     },
@@ -338,7 +279,10 @@ fun SettingsScreen(
                             textColor = colors.textPrimary,
                             subtitleColor = colors.textSecondary,
                             iconTint = colors.accent,
-                            onClick = { exportJsonLauncher.launch("expense-tracker-backup-$dateStamp.json") }
+                            trailingIcon = Icons.Default.Share,
+                            trailingContentDescription = "Share JSON Backup",
+                            onTrailingClick = onShareJson,
+                            onClick = onExportJson
                         )
                         SettingsRow(
                             icon = Icons.Default.CloudDownload,
@@ -347,7 +291,7 @@ fun SettingsScreen(
                             textColor = colors.textPrimary,
                             subtitleColor = colors.textSecondary,
                             iconTint = colors.warning,
-                            onClick = { importJsonLauncher.launch(arrayOf("application/json", "*/*")) }
+                            onClick = onImportJson
                         )
                         SettingsRow(
                             icon = Icons.Default.TableChart,
@@ -356,7 +300,10 @@ fun SettingsScreen(
                             textColor = colors.textPrimary,
                             subtitleColor = colors.textSecondary,
                             iconTint = colors.transfer,
-                            onClick = { exportCsvLauncher.launch("expense-tracker-transactions-$dateStamp.csv") }
+                            trailingIcon = Icons.Default.Share,
+                            trailingContentDescription = "Share Transactions CSV",
+                            onTrailingClick = onShareCsv,
+                            onClick = onExportCsv
                         )
                         SettingsRow(
                             icon = Icons.Default.Sync,
@@ -456,6 +403,9 @@ private fun SettingsRow(
     textColor: Color,
     subtitleColor: Color,
     iconTint: Color,
+    trailingIcon: ImageVector? = null,
+    trailingContentDescription: String? = null,
+    onTrailingClick: (() -> Unit)? = null,
     onClick: () -> Unit
 ) {
     Row(
@@ -477,6 +427,22 @@ private fun SettingsRow(
                 Text(subtitle, style = MaterialTheme.typography.bodySmall, color = subtitleColor)
             }
         }
-        Icon(Icons.AutoMirrored.Filled.ArrowForward, contentDescription = null, tint = subtitleColor, modifier = Modifier.size(16.dp))
+        if (trailingIcon != null && onTrailingClick != null) {
+            IconButton(onClick = onTrailingClick, modifier = Modifier.size(36.dp)) {
+                Icon(
+                    trailingIcon,
+                    contentDescription = trailingContentDescription,
+                    tint = iconTint,
+                    modifier = Modifier.size(18.dp)
+                )
+            }
+        } else {
+            Icon(
+                Icons.AutoMirrored.Filled.ArrowForward,
+                contentDescription = null,
+                tint = subtitleColor,
+                modifier = Modifier.size(16.dp)
+            )
+        }
     }
 }

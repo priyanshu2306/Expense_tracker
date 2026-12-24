@@ -37,6 +37,20 @@ val DarkAccentAmberLight = Color(0xFF3B2E12)
 val DarkAccentBlue = Color(0xFF60A5FA)
 val DarkAccentBlueLight = Color(0xFF172B47)
 
+// --- AMOLED MODE COLORS (True #000000 Pitch Black) ---
+val AmoledBg = Color(0xFF000000)
+val AmoledSurface = Color(0xFF000000)
+val AmoledCard = Color(0xFF0E0E0E)
+val AmoledCardElevated = Color(0xFF171717)
+val AmoledDivider = Color(0xFF222222)
+val AmoledTextPrimary = Color(0xFFFFFFFF)
+val AmoledTextSecondary = Color(0xFFB8B8B8)
+val AmoledTextTertiary = Color(0xFF7A7A7A)
+val AmoledAccentGreenLight = Color(0xFF0D261C)
+val AmoledAccentRedLight = Color(0xFF2B1212)
+val AmoledAccentAmberLight = Color(0xFF2A2008)
+val AmoledAccentBlueLight = Color(0xFF0D1E36)
+
 // --- CATEGORY COLORS (Distinct & Vibrant) ---
 val CategoryFood = Color(0xFFFF6B6B)       // Coral red
 val CategoryTravel = Color(0xFF4ECDC4)     // Teal

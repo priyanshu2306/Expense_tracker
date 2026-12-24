@@ -91,7 +91,53 @@ val DarkExpenseColors = ExpenseTrackerColors(
     shimmer = Color(0xFF1C1C1C)
 )
 
+val AmoledExpenseColors = ExpenseTrackerColors(
+    background = AmoledBg,
+    surface = AmoledSurface,
+    card = AmoledCard,
+    textPrimary = AmoledTextPrimary,
+    textSecondary = AmoledTextSecondary,
+    textTertiary = AmoledTextTertiary,
+    accent = DarkAccentGreen,
+    accentLight = AmoledAccentGreenLight,
+    income = DarkAccentGreen,
+    incomeLight = AmoledAccentGreenLight,
+    expense = DarkAccentRed,
+    expenseLight = AmoledAccentRedLight,
+    warning = DarkAccentAmber,
+    warningLight = AmoledAccentAmberLight,
+    transfer = DarkAccentBlue,
+    transferLight = AmoledAccentBlueLight,
+    divider = AmoledDivider,
+    isDark = true,
+    gradient1 = GradientPrimary,
+    gradient2 = GradientSecondary,
+    cardElevated = AmoledCardElevated,
+    shimmer = AmoledCard
+)
+
 val LocalExpenseColors = staticCompositionLocalOf { LightExpenseColors }
+
+private val AmoledColorScheme = darkColorScheme(
+    primary = DarkAccentGreen,
+    secondary = DarkAccentGreen,
+    tertiary = GradientPrimary,
+    background = AmoledBg,
+    surface = AmoledSurface,
+    onPrimary = Color.White,
+    onSecondary = Color.White,
+    onTertiary = Color.White,
+    onBackground = AmoledTextPrimary,
+    onSurface = AmoledTextPrimary,
+    surfaceVariant = AmoledCard,
+    onSurfaceVariant = AmoledTextSecondary,
+    outlineVariant = AmoledDivider,
+    surfaceContainerLowest = AmoledBg,
+    surfaceContainerLow = AmoledSurface,
+    surfaceContainer = AmoledCard,
+    surfaceContainerHigh = AmoledCardElevated,
+    surfaceContainerHighest = AmoledCardElevated
+)
 
 private val DarkColorScheme = darkColorScheme(
     primary = DarkAccentGreen,
@@ -128,13 +174,24 @@ fun ExpenseTrackerTheme(
     themeMode: ThemeMode = ThemeMode.SYSTEM,
     content: @Composable () -> Unit
 ) {
+    val systemDark = isSystemInDarkTheme()
     val darkTheme = when (themeMode) {
-        ThemeMode.SYSTEM -> isSystemInDarkTheme()
+        ThemeMode.SYSTEM -> systemDark
         ThemeMode.LIGHT -> false
-        ThemeMode.DARK -> true
+        ThemeMode.DARK, ThemeMode.AMOLED -> true
     }
-    val colorScheme = if (darkTheme) DarkColorScheme else LightColorScheme
-    val expenseColors = if (darkTheme) DarkExpenseColors else LightExpenseColors
+    val colorScheme = when (themeMode) {
+        ThemeMode.AMOLED -> AmoledColorScheme
+        ThemeMode.DARK -> DarkColorScheme
+        ThemeMode.LIGHT -> LightColorScheme
+        ThemeMode.SYSTEM -> if (systemDark) DarkColorScheme else LightColorScheme
+    }
+    val expenseColors = when (themeMode) {
+        ThemeMode.AMOLED -> AmoledExpenseColors
+        ThemeMode.DARK -> DarkExpenseColors
+        ThemeMode.LIGHT -> LightExpenseColors
+        ThemeMode.SYSTEM -> if (systemDark) DarkExpenseColors else LightExpenseColors
+    }
     val animSpec = tween<Color>(durationMillis = 150)
 
     val animatedColors = ExpenseTrackerColors(

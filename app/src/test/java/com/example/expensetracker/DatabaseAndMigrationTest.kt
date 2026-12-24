@@ -156,4 +156,28 @@ class DatabaseAndMigrationTest {
         migratedDb.close()
         context.deleteDatabase(dbName)
     }
+
+    @Test
+    fun exportHelper_buildsOpenableIntentsAndRoundTripsFile() {
+        val createJson = com.example.expensetracker.data.backup.ExportHelper
+            .buildCreateDocumentIntent("application/json", "backup.json")
+        assertEquals(android.content.Intent.ACTION_CREATE_DOCUMENT, createJson.action)
+        assertEquals("application/json", createJson.type)
+        assertEquals("backup.json", createJson.getStringExtra(android.content.Intent.EXTRA_TITLE))
+        assertTrue(createJson.categories?.contains(android.content.Intent.CATEGORY_OPENABLE) == true)
+
+        val openJson = com.example.expensetracker.data.backup.ExportHelper
+            .buildOpenDocumentIntent(arrayOf("application/json", "*/*"))
+        assertEquals(android.content.Intent.ACTION_OPEN_DOCUMENT, openJson.action)
+        assertEquals("*/*", openJson.type)
+        assertTrue(openJson.categories?.contains(android.content.Intent.CATEGORY_OPENABLE) == true)
+
+        val testFile = java.io.File(context.cacheDir, "export_roundtrip.json")
+        val uri = android.net.Uri.fromFile(testFile)
+        val writeRes = com.example.expensetracker.data.backup.ExportHelper.writeTextToUri(context, uri, "{\"ok\":true}")
+        assertTrue(writeRes.isSuccess)
+        val readRes = com.example.expensetracker.data.backup.ExportHelper.readTextFromUri(context, uri)
+        assertEquals("{\"ok\":true}", readRes.getOrNull())
+        testFile.delete()
+    }
 }

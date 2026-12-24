@@ -17,11 +17,12 @@ import java.io.IOException
 private val Context.dataStore: DataStore<Preferences> by preferencesDataStore(name = "user_preferences")
 
 enum class ThemeMode {
-    SYSTEM, LIGHT, DARK
+    SYSTEM, LIGHT, DARK, AMOLED
 }
 
 data class UserPreferences(
     val themeMode: ThemeMode = ThemeMode.SYSTEM,
+    val lastDarkTheme: ThemeMode = ThemeMode.DARK,
     val currencyCode: String = "INR",
     val defaultAccountId: Int? = null,
     val biometricLockEnabled: Boolean = false
@@ -31,6 +32,7 @@ class UserPreferencesRepository(private val context: Context) {
 
     private object Keys {
         val THEME_MODE = stringPreferencesKey("theme_mode")
+        val LAST_DARK_THEME = stringPreferencesKey("last_dark_theme")
         val CURRENCY_CODE = stringPreferencesKey("currency_code")
         val DEFAULT_ACCOUNT_ID = intPreferencesKey("default_account_id")
         val BIOMETRIC_LOCK_ENABLED = booleanPreferencesKey("biometric_lock_enabled")
@@ -47,11 +49,17 @@ class UserPreferencesRepository(private val context: Context) {
         .map { prefs ->
             val themeName = prefs[Keys.THEME_MODE] ?: ThemeMode.SYSTEM.name
             val themeMode = runCatching { ThemeMode.valueOf(themeName) }.getOrDefault(ThemeMode.SYSTEM)
+            val lastDarkName = prefs[Keys.LAST_DARK_THEME] ?: ThemeMode.DARK.name
+            val lastDarkTheme = when (runCatching { ThemeMode.valueOf(lastDarkName) }.getOrDefault(ThemeMode.DARK)) {
+                ThemeMode.AMOLED -> ThemeMode.AMOLED
+                else -> ThemeMode.DARK
+            }
             val currencyCode = prefs[Keys.CURRENCY_CODE] ?: "INR"
             val defaultAccountId = prefs[Keys.DEFAULT_ACCOUNT_ID]?.takeIf { it > 0 }
             val biometricEnabled = prefs[Keys.BIOMETRIC_LOCK_ENABLED] ?: false
             UserPreferences(
                 themeMode = themeMode,
+                lastDarkTheme = lastDarkTheme,
                 currencyCode = currencyCode,
                 defaultAccountId = defaultAccountId,
                 biometricLockEnabled = biometricEnabled
@@ -59,7 +67,12 @@ class UserPreferencesRepository(private val context: Context) {
         }
 
     suspend fun setThemeMode(mode: ThemeMode) {
-        context.dataStore.edit { it[Keys.THEME_MODE] = mode.name }
+        context.dataStore.edit {
+            it[Keys.THEME_MODE] = mode.name
+            if (mode == ThemeMode.DARK || mode == ThemeMode.AMOLED) {
+                it[Keys.LAST_DARK_THEME] = mode.name
+            }
+        }
     }
 
     suspend fun setCurrencyCode(code: String) {

@@ -269,7 +269,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun toggleDarkLight(currentlyDark: Boolean) {
-        setThemeMode(if (currentlyDark) ThemeMode.LIGHT else ThemeMode.DARK)
+        val target = if (currentlyDark) ThemeMode.LIGHT else userPreferences.value.lastDarkTheme
+        setThemeMode(target)
     }
 
     fun setCurrencyCode(code: String) {
