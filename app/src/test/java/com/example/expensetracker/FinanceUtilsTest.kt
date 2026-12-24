@@ -67,7 +67,7 @@ class FinanceUtilsTest {
         val day1 = Calendar.getInstance(tz).apply { clear(); set(2026, Calendar.MARCH, 5, 12, 0) }.timeInMillis
         val day10 = Calendar.getInstance(tz).apply { clear(); set(2026, Calendar.MARCH, 10, 12, 0) }.timeInMillis
 
-        val (start, end) = DateUtils.getDateRange(DateFilter.CUSTOM, day10, day1, tz = tz)
+        val (start, end) = DateUtils.getDateRange(DateFilter.CUSTOM, day10, day1, timeZone = tz)
         assertTrue(start < end)
         assertTrue(day1 in start..end)
         assertTrue(day10 in start..end)
