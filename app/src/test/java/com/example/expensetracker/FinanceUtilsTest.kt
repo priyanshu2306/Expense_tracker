@@ -230,4 +230,78 @@ class FinanceUtilsTest {
         assertTrue("AMOLED" in modes)
         assertEquals(4, modes.size)
     }
+
+    @Test
+    fun nextCycleThemeMode_cyclesLightDarkAmoledSkippingSystem() {
+        val light = com.example.expensetracker.data.preferences.ThemeMode.LIGHT
+        val dark = com.example.expensetracker.data.preferences.ThemeMode.DARK
+        val amoled = com.example.expensetracker.data.preferences.ThemeMode.AMOLED
+        val system = com.example.expensetracker.data.preferences.ThemeMode.SYSTEM
+
+        assertEquals(dark, com.example.expensetracker.data.preferences.nextCycleThemeMode(light, false))
+        assertEquals(amoled, com.example.expensetracker.data.preferences.nextCycleThemeMode(dark, true))
+        assertEquals(light, com.example.expensetracker.data.preferences.nextCycleThemeMode(amoled, true))
+        assertEquals(dark, com.example.expensetracker.data.preferences.nextCycleThemeMode(system, false))
+        assertEquals(amoled, com.example.expensetracker.data.preferences.nextCycleThemeMode(system, true))
+    }
+
+    @Test
+    fun walletSelectionHelper_scopesEntryAccountsAndFormatsGroupLabels() {
+        val personal = AccountGroup(1, "Personal", "person")
+        val business = AccountGroup(2, "Business", "work")
+        val groupsById = listOf(personal, business).associateBy { it.id }
+
+        val accounts = listOf(
+            Account(1, "Cash", 500.0, "payments", 1),
+            Account(2, "Bank", 1000.0, "account_balance", 1),
+            Account(3, "Cash", 800.0, "payments", 2),
+            Account(4, "Card", 200.0, "credit_card", 2)
+        )
+
+        val scopedPersonal = com.example.expensetracker.ui.components.WalletSelectionHelper.scopedEntryAccounts(accounts, 1)
+        assertEquals(listOf(1, 2), scopedPersonal.map { it.id })
+
+        val unscoped = com.example.expensetracker.ui.components.WalletSelectionHelper.scopedEntryAccounts(accounts, null)
+        assertEquals(listOf(1, 2, 3, 4), unscoped.map { it.id })
+
+        val missingGroupFallback = com.example.expensetracker.ui.components.WalletSelectionHelper.scopedEntryAccounts(accounts, 999)
+        assertEquals(listOf(1, 2, 3, 4), missingGroupFallback.map { it.id })
+
+        assertEquals(
+            "Cash",
+            com.example.expensetracker.ui.components.WalletSelectionHelper.formatWalletChipLabel(
+                account = accounts[0],
+                accountsInList = scopedPersonal,
+                groupsById = groupsById,
+                alwaysShowGroupWhenMultiple = false
+            )
+        )
+        assertEquals(
+            "Cash (Personal)",
+            com.example.expensetracker.ui.components.WalletSelectionHelper.formatWalletChipLabel(
+                account = accounts[0],
+                accountsInList = accounts,
+                groupsById = groupsById,
+                alwaysShowGroupWhenMultiple = false
+            )
+        )
+        assertEquals(
+            "Card (Business)",
+            com.example.expensetracker.ui.components.WalletSelectionHelper.formatWalletChipLabel(
+                account = accounts[3],
+                accountsInList = accounts,
+                groupsById = groupsById,
+                alwaysShowGroupWhenMultiple = true
+            )
+        )
+        assertEquals(
+            "Card",
+            com.example.expensetracker.ui.components.WalletSelectionHelper.formatWalletChipLabel(
+                account = accounts[3],
+                accountsInList = accounts,
+                groupsById = groupsById,
+                alwaysShowGroupWhenMultiple = false
+            )
+        )
+    }
 }

@@ -268,8 +268,11 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch { preferencesRepository.setThemeMode(mode) }
     }
 
-    fun toggleDarkLight(currentlyDark: Boolean) {
-        val target = if (currentlyDark) ThemeMode.LIGHT else userPreferences.value.lastDarkTheme
+    fun cycleThemeMode(currentlyDark: Boolean) {
+        val target = com.example.expensetracker.data.preferences.nextCycleThemeMode(
+            current = userPreferences.value.themeMode,
+            isCurrentlyDark = currentlyDark
+        )
         setThemeMode(target)
     }
 

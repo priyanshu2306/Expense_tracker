@@ -67,6 +67,7 @@ fun TransactionsScreen(
     val colors = ExpenseTheme.colors
     val prefs by viewModel.userPreferences.collectAsStateWithLifecycle()
     val allEntries by viewModel.allEntries.collectAsStateWithLifecycle()
+    val allAccountGroups by viewModel.allAccountGroups.collectAsStateWithLifecycle()
     val allAccounts by viewModel.allAccounts.collectAsStateWithLifecycle()
     val allCategories by viewModel.allCategories.collectAsStateWithLifecycle()
 
@@ -321,6 +322,7 @@ fun TransactionsScreen(
                 categories = allCategories,
                 currencyCode = prefs.currencyCode,
                 colors = colors,
+                accountGroups = allAccountGroups,
                 existingEntry = currentEdit,
                 onAddEntry = { _, _, _, _, _, _ -> },
                 onAddTransfer = { _, _, _, _, _ -> },

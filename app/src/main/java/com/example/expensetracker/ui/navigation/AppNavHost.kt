@@ -128,6 +128,7 @@ fun AppNavHost(viewModel: MainViewModel) {
     val showQuickAddFab = currentRoute == Routes.HOME || currentRoute == Routes.TRANSACTIONS
 
     val prefs by viewModel.userPreferences.collectAsStateWithLifecycle()
+    val allAccountGroups by viewModel.allAccountGroups.collectAsStateWithLifecycle()
     val allAccounts by viewModel.allAccounts.collectAsStateWithLifecycle()
     val allCategories by viewModel.allCategories.collectAsStateWithLifecycle()
 
@@ -500,6 +501,7 @@ fun AppNavHost(viewModel: MainViewModel) {
                 categories = allCategories,
                 currencyCode = prefs.currencyCode,
                 colors = colors,
+                accountGroups = allAccountGroups,
                 initialAccountId = prefs.defaultAccountId,
                 onAddEntry = { accId, amount, desc, catId, isIncome, date ->
                     viewModel.addEntry(accId, amount, desc, catId, isIncome, date)

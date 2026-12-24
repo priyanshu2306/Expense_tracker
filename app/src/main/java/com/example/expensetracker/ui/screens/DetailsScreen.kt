@@ -70,6 +70,7 @@ fun DetailsScreen(
 ) {
     val colors = ExpenseTheme.colors
     val prefs by viewModel.userPreferences.collectAsStateWithLifecycle()
+    val allAccountGroups by viewModel.allAccountGroups.collectAsStateWithLifecycle()
     val allAccounts by viewModel.allAccounts.collectAsStateWithLifecycle()
     val categories by viewModel.allCategories.collectAsStateWithLifecycle()
 
@@ -77,6 +78,8 @@ fun DetailsScreen(
     val entriesFlow = remember(accountId) { viewModel.getFilteredEntries(accountId) }
 
     val account by accountFlow.collectAsStateWithLifecycle(initialValue = null)
+    val currentGroupId = account?.accountGroupId
+        ?: allAccounts.firstOrNull { it.id == accountId }?.accountGroupId
     val entries by entriesFlow.collectAsStateWithLifecycle(initialValue = emptyList())
     val searchQuery by viewModel.searchQuery.collectAsStateWithLifecycle()
     val dateFilter by viewModel.dateFilter.collectAsStateWithLifecycle()
@@ -300,6 +303,8 @@ fun DetailsScreen(
                 categories = categories,
                 currencyCode = prefs.currencyCode,
                 colors = colors,
+                accountGroups = allAccountGroups,
+                entryScopedGroupId = currentGroupId,
                 initialAccountId = accountId,
                 onAddEntry = { accId, amount, desc, catId, isIncome, date ->
                     viewModel.addEntry(accId, amount, desc, catId, isIncome, date)
@@ -339,6 +344,9 @@ fun DetailsScreen(
                 categories = categories,
                 currencyCode = prefs.currencyCode,
                 colors = colors,
+                accountGroups = allAccountGroups,
+                entryScopedGroupId = currentGroupId
+                    ?: allAccounts.firstOrNull { it.id == currentEdit.accountId }?.accountGroupId,
                 existingEntry = currentEdit,
                 onAddEntry = { _, _, _, _, _, _ -> },
                 onAddTransfer = { _, _, _, _, _ -> },

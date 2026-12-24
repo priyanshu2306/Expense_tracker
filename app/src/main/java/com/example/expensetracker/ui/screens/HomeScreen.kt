@@ -1,6 +1,7 @@
 package com.example.expensetracker.ui.screens
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -22,6 +23,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.filled.AccountBalanceWallet
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Contrast
 import androidx.compose.material.icons.filled.DarkMode
 import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.LightMode
@@ -53,6 +55,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.expensetracker.R
 import com.example.expensetracker.data.local.AccountGroup
+import com.example.expensetracker.data.preferences.ThemeMode
 import com.example.expensetracker.ui.components.AccountGroupDialog
 import com.example.expensetracker.ui.components.BudgetProgressCard
 import com.example.expensetracker.ui.components.CumulativeTotalCard
@@ -139,17 +142,46 @@ fun HomeScreen(
                     }
                 },
                 actions = {
-                    IconButton(onClick = { viewModel.toggleDarkLight(colors.isDark) }) {
+                    val effectiveThemeMode = when (prefs.themeMode) {
+                        ThemeMode.SYSTEM -> if (colors.isDark) ThemeMode.DARK else ThemeMode.LIGHT
+                        else -> prefs.themeMode
+                    }
+                    val themeIcon = when (effectiveThemeMode) {
+                        ThemeMode.LIGHT -> Icons.Default.LightMode
+                        ThemeMode.DARK -> Icons.Default.DarkMode
+                        ThemeMode.AMOLED -> Icons.Default.Contrast
+                        ThemeMode.SYSTEM -> Icons.Default.LightMode
+                    }
+                    val themeDescription = when (effectiveThemeMode) {
+                        ThemeMode.LIGHT -> "Theme: Light. Tap for Dark"
+                        ThemeMode.DARK -> "Theme: Dark. Tap for AMOLED"
+                        ThemeMode.AMOLED -> "Theme: AMOLED. Tap for Light"
+                        ThemeMode.SYSTEM -> "Cycle Theme"
+                    }
+                    IconButton(onClick = { viewModel.cycleThemeMode(colors.isDark) }) {
                         Box(
                             modifier = Modifier
                                 .size(38.dp)
                                 .clip(CircleShape)
-                                .background(colors.accentLight),
+                                .background(
+                                    if (effectiveThemeMode == ThemeMode.AMOLED) {
+                                        Color.Black
+                                    } else {
+                                        colors.accentLight
+                                    }
+                                )
+                                .then(
+                                    if (effectiveThemeMode == ThemeMode.AMOLED) {
+                                        Modifier.border(1.25.dp, colors.accent, CircleShape)
+                                    } else {
+                                        Modifier
+                                    }
+                                ),
                             contentAlignment = Alignment.Center
                         ) {
                             Icon(
-                                imageVector = if (colors.isDark) Icons.Default.LightMode else Icons.Default.DarkMode,
-                                contentDescription = "Toggle Theme",
+                                imageVector = themeIcon,
+                                contentDescription = themeDescription,
                                 tint = colors.accent,
                                 modifier = Modifier.size(20.dp)
                             )

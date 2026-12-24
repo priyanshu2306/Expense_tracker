@@ -20,6 +20,17 @@ enum class ThemeMode {
     SYSTEM, LIGHT, DARK, AMOLED
 }
 
+/**
+ * Advances the quick theme toggle through LIGHT -> DARK -> AMOLED -> LIGHT,
+ * leaving SYSTEM exclusively in Settings.
+ */
+fun nextCycleThemeMode(current: ThemeMode, isCurrentlyDark: Boolean): ThemeMode = when (current) {
+    ThemeMode.LIGHT -> ThemeMode.DARK
+    ThemeMode.DARK -> ThemeMode.AMOLED
+    ThemeMode.AMOLED -> ThemeMode.LIGHT
+    ThemeMode.SYSTEM -> if (isCurrentlyDark) ThemeMode.AMOLED else ThemeMode.DARK
+}
+
 data class UserPreferences(
     val themeMode: ThemeMode = ThemeMode.SYSTEM,
     val lastDarkTheme: ThemeMode = ThemeMode.DARK,

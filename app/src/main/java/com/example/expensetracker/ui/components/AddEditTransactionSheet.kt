@@ -63,6 +63,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.example.expensetracker.data.local.Account
+import com.example.expensetracker.data.local.AccountGroup
 import com.example.expensetracker.data.local.Category
 import com.example.expensetracker.data.local.CategoryType
 import com.example.expensetracker.data.local.ExpenseEntry
@@ -77,6 +78,39 @@ private enum class EntryMode {
     EXPENSE, INCOME, TRANSFER
 }
 
+object WalletSelectionHelper {
+    /**
+     * Scopes wallets for Expense/Income entries to the given account group when available,
+     * falling back safely to [accounts] if the group has no matching wallets loaded.
+     */
+    fun scopedEntryAccounts(accounts: List<Account>, scopedGroupId: Int?): List<Account> {
+        if (scopedGroupId == null) return accounts
+        val inGroup = accounts.filter { it.accountGroupId == scopedGroupId }
+        return inGroup.ifEmpty { accounts }
+    }
+
+    /**
+     * Formats a wallet chip label, appending the parent account group name when needed
+     * to distinguish wallets across multiple account groups or duplicate wallet names.
+     */
+    fun formatWalletChipLabel(
+        account: Account,
+        accountsInList: List<Account>,
+        groupsById: Map<Int, AccountGroup>,
+        alwaysShowGroupWhenMultiple: Boolean = false
+    ): String {
+        val groupName = groupsById[account.accountGroupId]?.name?.takeIf { it.isNotBlank() }
+            ?: return account.name
+        val distinctGroupCount = accountsInList.map { it.accountGroupId }.distinct().size
+        val hasDuplicateName = accountsInList.count { it.name.equals(account.name, ignoreCase = true) } > 1
+        return if (hasDuplicateName || (alwaysShowGroupWhenMultiple && distinctGroupCount > 1)) {
+            "${account.name} ($groupName)"
+        } else {
+            account.name
+        }
+    }
+}
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AddEditTransactionSheet(
@@ -84,6 +118,8 @@ fun AddEditTransactionSheet(
     categories: List<Category>,
     currencyCode: String,
     colors: ExpenseTrackerColors,
+    accountGroups: List<AccountGroup> = emptyList(),
+    entryScopedGroupId: Int? = null,
     initialAccountId: Int? = null,
     existingEntry: ExpenseEntry? = null,
     onAddEntry: (accountId: Int, amount: Double, description: String, categoryId: Int?, isIncome: Boolean, date: Long) -> Unit,
@@ -104,14 +140,27 @@ fun AddEditTransactionSheet(
         )
     }
 
-    val defaultFromId = remember(accounts, initialAccountId, existingEntry) {
-        existingEntry?.accountId
-            ?: initialAccountId?.takeIf { id -> accounts.any { it.id == id } }
+    val groupsById = remember(accountGroups) { accountGroups.associateBy { it.id } }
+    val entryAccounts = remember(accounts, entryScopedGroupId) {
+        WalletSelectionHelper.scopedEntryAccounts(accounts, entryScopedGroupId)
+    }
+
+    val defaultFromId = remember(accounts, entryAccounts, initialAccountId, existingEntry) {
+        val preferred = existingEntry?.accountId ?: initialAccountId
+        preferred?.takeIf { id -> entryAccounts.any { it.id == id } }
+            ?: entryAccounts.firstOrNull()?.id
             ?: accounts.firstOrNull()?.id
     }
     var selectedAccountId by remember { mutableStateOf(defaultFromId) }
     var targetAccountId by remember {
         mutableStateOf(accounts.firstOrNull { it.id != defaultFromId }?.id)
+    }
+
+    val displayedFromAccounts = if (mode == EntryMode.TRANSFER) accounts else entryAccounts
+    val effectiveFromAccountId = if (mode == EntryMode.TRANSFER) {
+        selectedAccountId?.takeIf { id -> accounts.any { it.id == id } } ?: defaultFromId
+    } else {
+        selectedAccountId?.takeIf { id -> entryAccounts.any { it.id == id } } ?: defaultFromId
     }
 
     var amount by remember { mutableStateOf(existingEntry?.let { CurrencyFormatter.formatForInput(it.amount) } ?: "") }
@@ -187,6 +236,9 @@ fun AddEditTransactionSheet(
                     modifier = Modifier.weight(1f),
                     onClick = {
                         mode = EntryMode.EXPENSE
+                        if (entryAccounts.none { it.id == selectedAccountId }) {
+                            selectedAccountId = defaultFromId
+                        }
                         selectedCategoryId = null
                         walletError = null
                     }
@@ -200,6 +252,9 @@ fun AddEditTransactionSheet(
                     modifier = Modifier.weight(1f),
                     onClick = {
                         mode = EntryMode.INCOME
+                        if (entryAccounts.none { it.id == selectedAccountId }) {
+                            selectedAccountId = defaultFromId
+                        }
                         selectedCategoryId = null
                         walletError = null
                     }
@@ -215,8 +270,8 @@ fun AddEditTransactionSheet(
                         onClick = {
                             mode = EntryMode.TRANSFER
                             selectedCategoryId = null
-                            if (targetAccountId == null || targetAccountId == selectedAccountId) {
-                                targetAccountId = accounts.firstOrNull { it.id != selectedAccountId }?.id
+                            if (targetAccountId == null || targetAccountId == effectiveFromAccountId) {
+                                targetAccountId = accounts.firstOrNull { it.id != effectiveFromAccountId }?.id
                             }
                             walletError = null
                         }
@@ -227,16 +282,31 @@ fun AddEditTransactionSheet(
         }
 
         // Wallet Picker(s)
-        if (!isEditingTransfer && accounts.isNotEmpty()) {
+        if (!isEditingTransfer && displayedFromAccounts.isNotEmpty()) {
+            val scopedGroupLabel = if (mode != EntryMode.TRANSFER && entryScopedGroupId != null) {
+                groupsById[entryScopedGroupId]?.name?.takeIf { it.isNotBlank() }
+            } else {
+                null
+            }
             Text(
-                text = if (mode == EntryMode.TRANSFER) "From Wallet" else "Wallet",
+                text = when {
+                    mode == EntryMode.TRANSFER -> "From Wallet"
+                    scopedGroupLabel != null -> "Wallet ($scopedGroupLabel)"
+                    else -> "Wallet"
+                },
                 style = MaterialTheme.typography.titleSmall,
                 color = colors.textSecondary
             )
             Spacer(modifier = Modifier.height(6.dp))
             LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                items(accounts, key = { it.id }) { account ->
-                    val selected = selectedAccountId == account.id
+                items(displayedFromAccounts, key = { it.id }) { account ->
+                    val selected = effectiveFromAccountId == account.id
+                    val chipLabel = WalletSelectionHelper.formatWalletChipLabel(
+                        account = account,
+                        accountsInList = displayedFromAccounts,
+                        groupsById = groupsById,
+                        alwaysShowGroupWhenMultiple = mode == EntryMode.TRANSFER
+                    )
                     FilterChip(
                         selected = selected,
                         onClick = {
@@ -253,7 +323,7 @@ fun AddEditTransactionSheet(
                                 modifier = Modifier.size(16.dp)
                             )
                         },
-                        label = { Text(account.name) },
+                        label = { Text(chipLabel) },
                         colors = FilterChipDefaults.filterChipColors(
                             selectedContainerColor = accentForMode,
                             selectedLabelColor = Color.White,
@@ -266,6 +336,7 @@ fun AddEditTransactionSheet(
             }
 
             if (mode == EntryMode.TRANSFER) {
+                val targetAccounts = accounts.filter { it.id != effectiveFromAccountId }
                 Spacer(modifier = Modifier.height(10.dp))
                 Text(
                     text = "To Wallet",
@@ -274,8 +345,14 @@ fun AddEditTransactionSheet(
                 )
                 Spacer(modifier = Modifier.height(6.dp))
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    items(accounts.filter { it.id != selectedAccountId }, key = { "to_${it.id}" }) { account ->
+                    items(targetAccounts, key = { "to_${it.id}" }) { account ->
                         val selected = targetAccountId == account.id
+                        val chipLabel = WalletSelectionHelper.formatWalletChipLabel(
+                            account = account,
+                            accountsInList = accounts,
+                            groupsById = groupsById,
+                            alwaysShowGroupWhenMultiple = true
+                        )
                         FilterChip(
                             selected = selected,
                             onClick = {
@@ -289,7 +366,7 @@ fun AddEditTransactionSheet(
                                     modifier = Modifier.size(16.dp)
                                 )
                             },
-                            label = { Text(account.name) },
+                            label = { Text(chipLabel) },
                             colors = FilterChipDefaults.filterChipColors(
                                 selectedContainerColor = colors.transfer,
                                 selectedLabelColor = Color.White,
@@ -442,7 +519,7 @@ fun AddEditTransactionSheet(
         Button(
             onClick = {
                 val amountValue = amount.toDoubleOrNull()
-                val fromId = selectedAccountId
+                val fromId = effectiveFromAccountId
                 when {
                     amountValue == null || amountValue <= 0.0 -> {
                         amountError = "Please enter a valid amount greater than 0"
