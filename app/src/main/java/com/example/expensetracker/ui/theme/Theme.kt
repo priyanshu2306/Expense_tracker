@@ -9,38 +9,13 @@ import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.SideEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalView
 import androidx.core.view.WindowCompat
+import com.example.expensetracker.data.preferences.ThemeMode
 
-// Theme state manager - singleton for toggle functionality
-object ThemeManager {
-    private val _isDarkMode: MutableState<Boolean?> = mutableStateOf(null)
-    
-    val isDarkMode: Boolean?
-        get() = _isDarkMode.value
-    
-    // Toggle based on current actual theme state passed from composable
-    fun toggleTheme(currentIsDark: Boolean) {
-        _isDarkMode.value = !currentIsDark
-    }
-    
-    fun setDarkMode(isDark: Boolean) {
-        _isDarkMode.value = isDark
-    }
-    
-    fun useSystemDefault() {
-        _isDarkMode.value = null
-    }
-}
-
-// Custom color definitions for the app
 data class ExpenseTrackerColors(
     val background: Color,
     val surface: Color,
@@ -54,9 +29,12 @@ data class ExpenseTrackerColors(
     val incomeLight: Color,
     val expense: Color,
     val expenseLight: Color,
+    val warning: Color,
+    val warningLight: Color,
+    val transfer: Color,
+    val transferLight: Color,
     val divider: Color,
     val isDark: Boolean,
-    // New colors for modern UI
     val gradient1: Color,
     val gradient2: Color,
     val cardElevated: Color,
@@ -76,6 +54,10 @@ val LightExpenseColors = ExpenseTrackerColors(
     incomeLight = AccentGreenLight,
     expense = AccentRed,
     expenseLight = AccentRedLight,
+    warning = AccentAmber,
+    warningLight = AccentAmberLight,
+    transfer = AccentBlue,
+    transferLight = AccentBlueLight,
     divider = Color(0xFFE2E8F0),
     isDark = false,
     gradient1 = GradientPrimary,
@@ -97,12 +79,16 @@ val DarkExpenseColors = ExpenseTrackerColors(
     incomeLight = DarkAccentGreenLight,
     expense = DarkAccentRed,
     expenseLight = DarkAccentRedLight,
-    divider = Color(0xFF3A3A3A),        // Pure gray divider
+    warning = DarkAccentAmber,
+    warningLight = DarkAccentAmberLight,
+    transfer = DarkAccentBlue,
+    transferLight = DarkAccentBlueLight,
+    divider = Color(0xFF3A3A3A),
     isDark = true,
     gradient1 = GradientPrimary,
     gradient2 = GradientSecondary,
-    cardElevated = Color(0xFF2F2F2F),   // Slightly elevated card
-    shimmer = Color(0xFF1C1C1C)          // Matches dark surface
+    cardElevated = Color(0xFF2F2F2F),
+    shimmer = Color(0xFF1C1C1C)
 )
 
 val LocalExpenseColors = staticCompositionLocalOf { LightExpenseColors }
@@ -139,13 +125,16 @@ private val LightColorScheme = lightColorScheme(
 
 @Composable
 fun ExpenseTrackerTheme(
-    darkTheme: Boolean = ThemeManager.isDarkMode ?: isSystemInDarkTheme(),
+    themeMode: ThemeMode = ThemeMode.SYSTEM,
     content: @Composable () -> Unit
 ) {
+    val darkTheme = when (themeMode) {
+        ThemeMode.SYSTEM -> isSystemInDarkTheme()
+        ThemeMode.LIGHT -> false
+        ThemeMode.DARK -> true
+    }
     val colorScheme = if (darkTheme) DarkColorScheme else LightColorScheme
     val expenseColors = if (darkTheme) DarkExpenseColors else LightExpenseColors
-
-    // Fast color transitions - only noticeable during theme toggle
     val animSpec = tween<Color>(durationMillis = 150)
 
     val animatedColors = ExpenseTrackerColors(
@@ -161,6 +150,10 @@ fun ExpenseTrackerTheme(
         incomeLight = animateColorAsState(expenseColors.incomeLight, animSpec, label = "incomeLight").value,
         expense = animateColorAsState(expenseColors.expense, animSpec, label = "expense").value,
         expenseLight = animateColorAsState(expenseColors.expenseLight, animSpec, label = "expenseLight").value,
+        warning = animateColorAsState(expenseColors.warning, animSpec, label = "warning").value,
+        warningLight = animateColorAsState(expenseColors.warningLight, animSpec, label = "warningLight").value,
+        transfer = animateColorAsState(expenseColors.transfer, animSpec, label = "transfer").value,
+        transferLight = animateColorAsState(expenseColors.transferLight, animSpec, label = "transferLight").value,
         divider = animateColorAsState(expenseColors.divider, animSpec, label = "divider").value,
         isDark = darkTheme,
         gradient1 = animateColorAsState(expenseColors.gradient1, animSpec, label = "gradient1").value,
@@ -172,9 +165,7 @@ fun ExpenseTrackerTheme(
     val view = LocalView.current
     if (!view.isInEditMode) {
         SideEffect {
-            val window = (view.context as Activity).window
-            window.statusBarColor = if (darkTheme) DarkBg.toArgb() else BeigeBg.toArgb()
-            window.navigationBarColor = if (darkTheme) DarkSurface.toArgb() else CardWhite.toArgb()
+            val window = (view.context as? Activity)?.window ?: return@SideEffect
             WindowCompat.getInsetsController(window, view).apply {
                 isAppearanceLightStatusBars = !darkTheme
                 isAppearanceLightNavigationBars = !darkTheme
@@ -191,7 +182,6 @@ fun ExpenseTrackerTheme(
     }
 }
 
-// Extension to easily access custom colors
 object ExpenseTheme {
     val colors: ExpenseTrackerColors
         @Composable
