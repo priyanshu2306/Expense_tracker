@@ -47,6 +47,49 @@ class UserPreferencesRepository(private val context: Context) {
         val CURRENCY_CODE = stringPreferencesKey("currency_code")
         val DEFAULT_ACCOUNT_ID = intPreferencesKey("default_account_id")
         val BIOMETRIC_LOCK_ENABLED = booleanPreferencesKey("biometric_lock_enabled")
+        const val CACHE_PREFS_NAME = "startup_theme_cache"
+        const val CACHE_THEME_MODE = "theme_mode"
+        const val CACHE_LAST_DARK_THEME = "last_dark_theme"
+    }
+
+    private val startupCache by lazy {
+        context.applicationContext.getSharedPreferences(Keys.CACHE_PREFS_NAME, Context.MODE_PRIVATE)
+    }
+
+    /**
+     * Reads the last known theme synchronously from SharedPreferences so frame 1
+     * matches the saved theme (e.g., AMOLED) while DataStore finishes loading.
+     */
+    fun getInitialThemePreferences(): UserPreferences {
+        val themeName = startupCache.getString(Keys.CACHE_THEME_MODE, null)
+        val themeMode = themeName?.let { runCatching { ThemeMode.valueOf(it) }.getOrNull() }
+            ?: ThemeMode.SYSTEM
+        val lastDarkName = startupCache.getString(Keys.CACHE_LAST_DARK_THEME, null)
+        val lastDarkTheme = when (lastDarkName?.let { runCatching { ThemeMode.valueOf(it) }.getOrNull() }) {
+            ThemeMode.AMOLED -> ThemeMode.AMOLED
+            else -> ThemeMode.DARK
+        }
+        return UserPreferences(themeMode = themeMode, lastDarkTheme = lastDarkTheme)
+    }
+
+    private fun cacheTheme(mode: ThemeMode, lastDark: ThemeMode? = null) {
+        val cachedMode = startupCache.getString(Keys.CACHE_THEME_MODE, null)
+        val cachedDark = startupCache.getString(Keys.CACHE_LAST_DARK_THEME, null)
+        val effectiveDark = lastDark ?: when (mode) {
+            ThemeMode.AMOLED -> ThemeMode.AMOLED
+            ThemeMode.DARK -> ThemeMode.DARK
+            else -> null
+        }
+        if (cachedMode == mode.name && (effectiveDark == null || cachedDark == effectiveDark.name)) {
+            return
+        }
+        startupCache.edit().apply {
+            putString(Keys.CACHE_THEME_MODE, mode.name)
+            if (effectiveDark != null) {
+                putString(Keys.CACHE_LAST_DARK_THEME, effectiveDark.name)
+            }
+            apply()
+        }
     }
 
     val preferences: Flow<UserPreferences> = context.dataStore.data
@@ -65,6 +108,7 @@ class UserPreferencesRepository(private val context: Context) {
                 ThemeMode.AMOLED -> ThemeMode.AMOLED
                 else -> ThemeMode.DARK
             }
+            cacheTheme(themeMode, lastDarkTheme)
             val currencyCode = prefs[Keys.CURRENCY_CODE] ?: "INR"
             val defaultAccountId = prefs[Keys.DEFAULT_ACCOUNT_ID]?.takeIf { it > 0 }
             val biometricEnabled = prefs[Keys.BIOMETRIC_LOCK_ENABLED] ?: false
@@ -78,6 +122,7 @@ class UserPreferencesRepository(private val context: Context) {
         }
 
     suspend fun setThemeMode(mode: ThemeMode) {
+        cacheTheme(mode)
         context.dataStore.edit {
             it[Keys.THEME_MODE] = mode.name
             if (mode == ThemeMode.DARK || mode == ThemeMode.AMOLED) {

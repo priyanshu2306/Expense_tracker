@@ -173,7 +173,11 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     private val preferencesRepository = app.preferencesRepository
 
     val userPreferences: StateFlow<UserPreferences> = preferencesRepository.preferences
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), UserPreferences())
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5_000),
+            initialValue = preferencesRepository.getInitialThemePreferences()
+        )
 
     val allAccountGroups: StateFlow<List<AccountGroup>> = repository.allAccountGroups
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())

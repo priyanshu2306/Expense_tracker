@@ -180,4 +180,19 @@ class DatabaseAndMigrationTest {
         assertEquals("{\"ok\":true}", readRes.getOrNull())
         testFile.delete()
     }
+
+    @Test
+    fun userPreferences_cachesStartupThemeSynchronously() = runTest {
+        val repo = com.example.expensetracker.data.preferences.UserPreferencesRepository(context)
+        repo.setThemeMode(com.example.expensetracker.data.preferences.ThemeMode.AMOLED)
+
+        val initial = repo.getInitialThemePreferences()
+        assertEquals(com.example.expensetracker.data.preferences.ThemeMode.AMOLED, initial.themeMode)
+        assertEquals(com.example.expensetracker.data.preferences.ThemeMode.AMOLED, initial.lastDarkTheme)
+
+        repo.setThemeMode(com.example.expensetracker.data.preferences.ThemeMode.LIGHT)
+        val afterLight = repo.getInitialThemePreferences()
+        assertEquals(com.example.expensetracker.data.preferences.ThemeMode.LIGHT, afterLight.themeMode)
+        assertEquals(com.example.expensetracker.data.preferences.ThemeMode.AMOLED, afterLight.lastDarkTheme)
+    }
 }

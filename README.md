@@ -31,13 +31,13 @@ Whether you're logging daily expenses, transferring money between wallets, setti
 You can install Expense Tracker directly on your Android device without building from source:
 
 1. Go to the [**Latest Release**](https://github.com/priyanshu2306/Expense_tracker/releases/latest) page.
-2. Under **Assets**, download **`expense-tracker-v2.2.apk`**.
+2. Under **Assets**, download **`expense-tracker-v2.0.apk`**.
 3. Open the downloaded `.apk` file on your Android device.
 4. If prompted, allow your browser or file manager to **"Install unknown apps"** in Android Settings.
 5. Follow the on-screen instructions to install and start tracking!
 
 ### Upgrade Notes
-- **From `v1.0`:** If the release APK is signed with the same keystore as `v1.0`, it installs directly over `v1.0` and automatically migrates your local data. If signed with a new keystore, back up any data you need, uninstall `v1.0` first, then install `v2.2`.
+- **From `v1.0`:** If the release APK is signed with the same keystore as `v1.0`, it installs directly over `v1.0` and automatically migrates your local data. If signed with a new keystore, back up any data you need, uninstall `v1.0` first, then install `v2.0`.
 - **From a debug/preview build:** Export a JSON backup in **Settings** first, uninstall the debug build, install the signed release APK, and restore your JSON backup.
 
 ## 📸 Screenshots
