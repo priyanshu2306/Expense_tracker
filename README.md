@@ -42,9 +42,13 @@ Install `v2.0` directly over `v1.0` — your existing wallets and transactions a
 ## 📸 Screenshots
 
 <p align="center">
-  <img width="250" alt="Screenshot_20260503-223803" src="https://github.com/user-attachments/assets/a9546b8d-70ac-4c2d-a252-ea103c94060a" />
-  <img width="250" alt="Screenshot_20260503-223900" src="https://github.com/user-attachments/assets/52185983-8ad7-4134-973a-6ed4cabcf36a" />
-  <img width="250" alt="Screenshot_20260503-223254" src="https://github.com/user-attachments/assets/a3fecc29-920a-41d0-b1e6-805996af5149" />
+<img width="180" alt="Screenshot_20261226-001449" src="https://github.com/user-attachments/assets/89ab99fd-369e-4499-bc55-21ea971ac393" />
+<img width="180"  alt="Screenshot_20261226-001452" src="https://github.com/user-attachments/assets/53c3cbfa-fc52-4553-a6a4-e4ee2858bbe6" />
+<img width="180"  alt="Screenshot_20261226-001504" src="https://github.com/user-attachments/assets/68dacfe7-ed03-4484-9629-819e8ebae1b5" />
+<img width="180"  alt="Screenshot_20261226-001509" src="https://github.com/user-attachments/assets/b91669e8-6245-48b7-8042-912a6833cb9a" />
+<img width="180"alt="Screenshot_20261226-002322" src="https://github.com/user-attachments/assets/41fda622-d773-4ec5-bd6c-96be0baa8713" />
+
+
 </p>
 
 ---
