@@ -18,3 +18,10 @@ local.properties
 *.jks
 *.keystore
 keystore.properties
+
+# Android Studio / IntelliJ local metadata
+.idea/
+
+# Local release outputs (publish APKs via GitHub Releases)
+app/release/
+*.apk
