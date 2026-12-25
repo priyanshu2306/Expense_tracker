@@ -14,6 +14,10 @@ val AccentGreen = Color(0xFF10B981)        // Emerald green - modern & fresh
 val AccentGreenLight = Color(0xFFD1FAE5)   // Light emerald
 val AccentRed = Color(0xFFF43F5E)          // Rose red - modern
 val AccentRedLight = Color(0xFFFEE2E2)     // Light rose
+val AccentAmber = Color(0xFFF59E0B)        // Amber - budget warning
+val AccentAmberLight = Color(0xFFFEF3C7)
+val AccentBlue = Color(0xFF3B82F6)         // Blue - transfers
+val AccentBlueLight = Color(0xFFDBEAFE)
 
 // --- DARK MODE COLORS (Pure Charcoal - Premium) ---
 val DarkBg = Color(0xFF121212)             // Pure dark charcoal - OLED friendly
@@ -28,6 +32,24 @@ val DarkAccentGreen = Color(0xFF34D399)    // Bright emerald
 val DarkAccentGreenLight = Color(0xFF1A3A2A) // Deep emerald on dark
 val DarkAccentRed = Color(0xFFFF6B6B)      // Coral red - visible on dark
 val DarkAccentRedLight = Color(0xFF3D2020) // Deep coral on dark
+val DarkAccentAmber = Color(0xFFFBBF24)
+val DarkAccentAmberLight = Color(0xFF3B2E12)
+val DarkAccentBlue = Color(0xFF60A5FA)
+val DarkAccentBlueLight = Color(0xFF172B47)
+
+// --- AMOLED MODE COLORS (True #000000 Pitch Black) ---
+val AmoledBg = Color(0xFF000000)
+val AmoledSurface = Color(0xFF000000)
+val AmoledCard = Color(0xFF0E0E0E)
+val AmoledCardElevated = Color(0xFF171717)
+val AmoledDivider = Color(0xFF222222)
+val AmoledTextPrimary = Color(0xFFFFFFFF)
+val AmoledTextSecondary = Color(0xFFB8B8B8)
+val AmoledTextTertiary = Color(0xFF7A7A7A)
+val AmoledAccentGreenLight = Color(0xFF0D261C)
+val AmoledAccentRedLight = Color(0xFF2B1212)
+val AmoledAccentAmberLight = Color(0xFF2A2008)
+val AmoledAccentBlueLight = Color(0xFF0D1E36)
 
 // --- CATEGORY COLORS (Distinct & Vibrant) ---
 val CategoryFood = Color(0xFFFF6B6B)       // Coral red
