@@ -36,9 +36,8 @@ You can install Expense Tracker directly on your Android device without building
 4. If prompted, allow your browser or file manager to **"Install unknown apps"** in Android Settings.
 5. Follow the on-screen instructions to install and start tracking!
 
-### Upgrade Notes
-- **From `v1.0`:** If the release APK is signed with the same keystore as `v1.0`, it installs directly over `v1.0` and automatically migrates your local data. If signed with a new keystore, back up any data you need, uninstall `v1.0` first, then install `v2.0`.
-- **From a debug/preview build:** Export a JSON backup in **Settings** first, uninstall the debug build, install the signed release APK, and restore your JSON backup.
+### Upgrading from `v1.0`
+Install `v2.0` directly over `v1.0` — your existing wallets and transactions are preserved and migrated automatically. *(Note: only if your Android device shows a signature conflict, back up your data, uninstall the older version first, and then install `v2.0`.)*
 
 ## 📸 Screenshots
 
@@ -65,8 +64,6 @@ You can install Expense Tracker directly on your Android device without building
 ./gradlew testDebugUnitTest
 ./gradlew lintDebug
 ```
-
-To produce a signed release APK in Android Studio, use **Build → Generate Signed App Bundle / APK... → APK** (`release` variant). Store your `.jks` keystore outside the repository.
 
 ## 📜 License
 Distributed under the MIT License.
